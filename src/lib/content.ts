@@ -1,0 +1,79 @@
+import { createClient } from '@supabase/supabase-js';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { localEditor, setting } from './config';
+import { defaults } from './defaults';
+import { siteSchema, type Site } from './model';
+
+const localPath = join(process.cwd(), '.mpam-local', 'content.json');
+export const databaseEnabled = () => !!(setting('SUPABASE_URL') && setting('SUPABASE_SECRET_KEY'));
+function db() {
+  return createClient(setting('SUPABASE_URL'), setting('SUPABASE_SECRET_KEY'), {
+    auth: {autoRefreshToken:false,persistSession:false,detectSessionInUrl:false},
+    global: {fetch: (input, init) => fetch(input, {...init, signal: AbortSignal.timeout(7000)})},
+  });
+}
+type Stored = { site: Site; revision: number };
+function parse(row: {content: unknown; revision: number}): Stored {
+  return {site: row.content === null ? defaults : siteSchema.parse(row.content), revision: row.revision};
+}
+async function getLocal(): Promise<Stored> {
+  try { return parse(JSON.parse(await readFile(localPath, 'utf8'))); }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return {site:defaults,revision:0};
+    throw error;
+  }
+}
+export async function loadContent(url: URL, strict = false): Promise<Stored> {
+  try {
+    if (localEditor(url)) return getLocal();
+    if (databaseEnabled()) {
+      const {data,error} = await db().from('mpam_site').select('content, revision').eq('id',1).single();
+      if (error) throw error;
+      return parse(data);
+    }
+    if (strict) throw Error('La base de datos todavía no está configurada.');
+  } catch (error) {
+    if (strict) throw error;
+    console.error('MPAM no pudo leer el contenido guardado.');
+  }
+  return {site: defaults, revision: 0};
+}
+let localQueue: Promise<unknown> = Promise.resolve();
+export async function saveContent(url: URL, site: Site, revision: number) {
+  if (localEditor(url)) {
+    const next = localQueue.then(async () => {
+      const current = await getLocal();
+      if (current.revision !== revision) return null;
+      await mkdir(join(process.cwd(), '.mpam-local'), {recursive:true});
+      const updated = {content:site, revision:revision+1};
+      const temporary = localPath + '.' + randomUUID();
+      await writeFile(temporary, JSON.stringify(updated,null,2), 'utf8');
+      await rename(temporary,localPath);
+      return updated.revision;
+    });
+    localQueue = next.catch(() => {});
+    return next;
+  }
+  if (!databaseEnabled()) throw Error('Sin conexión a la base de datos.');
+  const {data,error} = await db().from('mpam_site').update({content:site,revision:revision+1,updated_at:new Date().toISOString()})
+    .eq('id',1).eq('revision',revision).select('revision').maybeSingle();
+  if (error) throw error;
+  return data?.revision ?? null;
+}
+export async function saveImage(url: URL, file: Uint8Array, type: string, ext: string) {
+  const path = randomUUID() + '.' + ext;
+  if (localEditor(url)) {
+    const folder = join(process.cwd(),'public','uploads');
+    await mkdir(folder,{recursive:true});
+    await writeFile(join(folder,path),file,{flag:'wx'});
+    return '/uploads/' + path;
+  }
+  if (!databaseEnabled()) throw Error('Sin conexión a archivos.');
+  const storage = db().storage.from('mpam-media');
+  const {error} = await storage.upload(path,file,{contentType:type,cacheControl:'31536000',upsert:false});
+  if (error) throw error;
+  return storage.getPublicUrl(path).data.publicUrl;
+}
+

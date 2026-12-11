@@ -1,0 +1,11 @@
+---
+import Public from '../layouts/Public.astro';
+import PublicHeader from '../components/PublicHeader.astro';
+import { loadContent } from '../lib/content';
+const {site}=await loadContent(Astro.url);
+---
+<Public site={site} title="Página no encontrada" description="La dirección solicitada no está disponible." noIndex>
+  <PublicHeader kicker={site.brand.name} title="Página no encontrada" />
+  <div class="wrap section"><a class="button" href="/">Volver al inicio</a></div>
+</Public>
+

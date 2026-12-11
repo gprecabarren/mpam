@@ -1,0 +1,17 @@
+---
+import Public from '../../layouts/Public.astro';
+import PublicHeader from '../../components/PublicHeader.astro';
+import PublicCards from '../../components/PublicCards.astro';
+import ContactBand from '../../components/ContactBand.astro';
+import { loadContent } from '../../lib/content';
+const {site} = await loadContent(Astro.url);
+const document=site.servicesPage;
+---
+<Public site={site} {...document.seo}>
+  <PublicHeader kicker="Servicios" title={document.title} intro={document.intro} />
+  <section class="section wrap" aria-label="Servicios jurídicos">
+    {site.services.length ? <PublicCards items={site.services} kind="servicios" /> : <p>Consulta por los servicios disponibles.</p>}
+  </section>
+  <ContactBand site={site} />
+</Public>
+

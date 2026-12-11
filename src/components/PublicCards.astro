@@ -1,0 +1,17 @@
+---
+import type { Site } from '../lib/model';
+type Props = { items: Site['services'] | Site['news']; kind: 'servicios'|'noticias' };
+const {items,kind}=Astro.props;
+---
+<div class:list={['cards',kind]}>
+  {items.map((item) => <article class="card" data-reveal>
+    {item.image && <img src={item.image} alt={item.imageAlt} width="640" height="380" loading="lazy" />}
+    <div>
+      {'date' in item && item.date && <time datetime={item.date}>{new Intl.DateTimeFormat('es-CL',{dateStyle:'long',timeZone:'UTC'}).format(new Date(item.date+'T00:00:00Z'))}</time>}
+      <h3><a href={`/${kind}/${item.slug}/`}>{item.title}</a></h3>
+      <p>{item.summary}</p>
+      <a class="text-link" href={`/${kind}/${item.slug}/`}>{kind === 'servicios' ? 'Ver servicio' : 'Leer publicación'}<span class="sr-only"> {item.title}</span></a>
+    </div>
+  </article>)}
+</div>
+

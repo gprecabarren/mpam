@@ -1,0 +1,10 @@
+---
+interface Props { kicker: string; title: string; intro?: string }
+const {kicker,title,intro}=Astro.props;
+---
+<div class="subhero"><div class="wrap reading">
+  <p class="eyebrow">{kicker}</p>
+  <h1>{title}</h1>
+  {intro && <p class="lead">{intro}</p>}
+</div></div>
+

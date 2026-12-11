@@ -1,0 +1,9 @@
+---
+import ArticlePage from '../../components/ArticlePage.astro';
+import { loadContent } from '../../lib/content';
+const {site}=await loadContent(Astro.url);
+const item=site.news.find((entry)=>entry.slug===Astro.params.slug && entry.published);
+if (!item) Astro.response.status=404;
+---
+<ArticlePage site={site} item={item} kind="noticias" />
+

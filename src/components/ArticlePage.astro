@@ -1,0 +1,19 @@
+---
+import Public from '../layouts/Public.astro';
+import PublicHeader from './PublicHeader.astro';
+import ContactBand from './ContactBand.astro';
+import type { Site } from '../lib/model';
+type Props = {site:Site; item?: Site['services'][number] | Site['news'][number]; kind:'noticias'|'servicios'};
+const {site,item,kind}=Astro.props;
+const kicker=kind === 'servicios' ? 'Servicios' : 'Noticias';
+---
+<Public site={site} title={item?.seo.title || item?.title || 'Página no encontrada'} description={item?.seo.description || item?.summary || ''} image={item?.image} noIndex={!item}>
+  <PublicHeader kicker={kicker} title={item?.title || 'Página no encontrada'} intro={item?.summary} />
+  <article class="wrap reading section article">
+    {item?.image && <img src={item.image} alt={item.imageAlt} width="1000" height="620" />}
+    {item && item.content.split(/\n\s*\n/).filter(Boolean).map((paragraph) => <p>{paragraph}</p>)}
+    <a class="text-link" href={`/${kind}/`}>Volver a {kind}</a>
+  </article>
+  {item && kind === 'servicios' && <ContactBand site={site} />}
+</Public>
+

@@ -1,0 +1,51 @@
+---
+import { authConfigured, denyCache, editor } from '../../lib/auth';
+import '../../styles/admin.css';
+
+denyCache(Astro);
+const email = await editor(Astro);
+const enabled = authConfigured();
+const code = Astro.url.searchParams.get('error');
+const message = code === 'autorizacion' ? 'La cuenta de Vercel no tiene acceso a este panel.'
+  : code === 'acceso' ? 'No se pudo iniciar sesión. Vuelve a intentarlo.'
+  : code === 'configuracion' ? 'El inicio de sesión todavía no está disponible para esta dirección.' : '';
+---
+<!doctype html>
+<html lang="es-CL">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Panel de edición | MPAM</title>
+  </head>
+  <body>
+    <header class="bar">
+      <div><strong>MPAM</strong><a href="/">Ver sitio</a></div>
+      {email && <form method="post" action="/api/auth/logout/"><span>{email}</span><button type="submit">Cerrar sesión</button></form>}
+    </header>
+    {email ? (
+      <main>
+        <div class="intro"><h1>Panel de edición</h1><p>Los cambios se publican al guardar.</p></div>
+        <nav id="sections" aria-label="Secciones del editor"></nav>
+        <form id="editor">
+          <div class="toolbar">
+            <p id="editor-status" role="status">Cargando contenido…</p>
+            <button class="primary" id="save-site" type="submit" disabled>Guardar y publicar</button>
+          </div>
+          <ul id="editor-errors" hidden></ul>
+          <div id="editor-fields" aria-label="Campos editables"></div>
+        </form>
+      </main>
+    ) : (
+      <main class="login">
+        <img src="/images/monograma.svg" width="55" height="55" alt="" />
+        <h1>Panel de edición</h1>
+        <p>Accede con la cuenta de Vercel autorizada para administrar este sitio.</p>
+        {message && <p role="alert">{message}</p>}
+        {enabled && <a class="primary" href="/api/auth/vercel/login/">Iniciar sesión con Vercel</a>}
+        {!enabled && <p>El acceso con Vercel está pendiente de configuración.</p>}
+      </main>
+    )}
+    <script src="../../scripts/admin.ts"></script>
+  </body>
+</html>

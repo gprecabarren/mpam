@@ -1,0 +1,44 @@
+---
+import Public from '../layouts/Public.astro';
+import PublicCards from '../components/PublicCards.astro';
+import ContactBand from '../components/ContactBand.astro';
+import { loadContent } from '../lib/content';
+import { officialOrigin } from '../lib/config';
+const {site}=await loadContent(Astro.url);
+const {home,location,about,brand}=site;
+const news=site.news.filter((item)=>item.published).slice(0,3);
+const person={'@context':'https://schema.org','@type':'Person',name:brand.name,jobTitle:brand.caption,url:officialOrigin(),...(location.linkedin && {sameAs:[location.linkedin]}),knowsLanguage:['es','en'],knowsAbout:site.services.map((x)=>x.title)};
+---
+<Public site={site} {...home.seo} structured={person}>
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow">{home.kicker}</p>
+        <h1>{home.title}</h1>
+        <p class="lead">{home.intro}</p>
+        <div class="actions"><a href="/servicios/" class="button">{home.primary}</a><a href="/ubicacion/" class="button secondary">{home.secondary}</a></div>
+      </div>
+      {home.image && <div class="hero-visual"><img src={home.image} alt={home.imageAlt} width="1120" height="900" fetchpriority="high" /></div>}
+    </div>
+  </section>
+  {site.services.length > 0 && <section class="section wrap">
+    <div class="section-head" data-reveal><div><h2>{home.sectionTitle}</h2><p>{home.sectionIntro}</p></div><a class="text-link" href="/servicios/">Todos los servicios</a></div>
+    <PublicCards items={site.services.slice(0,3)} kind="servicios" />
+  </section>}
+  <section class="about-band"><div class="wrap about-grid">
+    <div data-reveal>
+      <h2>{home.aboutLabel}</h2>
+      <p>{about.intro}</p>
+      <a class="text-link" href="/sobre-mi/">Sobre mí</a>
+    </div>
+    <div class="values">
+      {about.values.slice(0,3).map((item) => <div data-reveal><h3>{item.title}</h3><p>{item.text}</p></div>)}
+    </div>
+  </div></section>
+  {news.length > 0 && <section class="section wrap">
+    <div class="section-head" data-reveal><h2>{home.newsTitle}</h2><a class="text-link" href="/noticias/">Todas las publicaciones</a></div>
+    <PublicCards items={news} kind="noticias" />
+  </section>}
+  <ContactBand site={site} />
+</Public>
+

@@ -1,0 +1,16 @@
+---
+import Public from '../../layouts/Public.astro';
+import PublicHeader from '../../components/PublicHeader.astro';
+import PublicCards from '../../components/PublicCards.astro';
+import { loadContent } from '../../lib/content';
+const {site}=await loadContent(Astro.url);
+const document=site.newsPage;
+const news=site.news.filter((item)=>item.published);
+---
+<Public site={site} {...document.seo}>
+  <PublicHeader kicker="Noticias" title={document.title} intro={document.intro} />
+  <section class="section wrap" aria-label="Publicaciones">
+    {news.length ? <PublicCards items={news} kind="noticias" /> : <p>Aún no hay publicaciones.</p>}
+  </section>
+</Public>
+

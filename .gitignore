@@ -1,0 +1,14 @@
+node_modules/
+.astro/
+.vercel/
+dist/
+.env
+.env.*
+!.env.example
+.mpam-local/
+output/
+*.docx
+supabase/.temp/
+/public/uploads/
+*.pdf
+

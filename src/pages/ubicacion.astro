@@ -1,0 +1,25 @@
+---
+import Public from '../layouts/Public.astro';
+import PublicHeader from '../components/PublicHeader.astro';
+import { loadContent } from '../lib/content';
+const {site}=await loadContent(Astro.url);
+const {location}=site;
+---
+<Public site={site} {...location.seo}>
+  <PublicHeader kicker="Ubicación" title={location.title} intro={location.intro} />
+  <section class="wrap section profile">
+    <div><h2>Atención</h2>
+      {location.locality && <p>{location.locality}</p>}
+      {location.address && <p>{location.address}</p>}
+      {location.hours && <p>{location.hours}</p>}
+      {location.maps && <a class="text-link" href={location.maps}>Ver en el mapa</a>}
+    </div>
+    <aside><h2>Canales de contacto</h2>
+      {location.email && <p><a href={'mailto:'+location.email}>{location.email}</a></p>}
+      {location.phone && <p><a href={'tel:'+location.phone.replace(/[^+\d]/g,'')}>{location.phone}</a></p>}
+      {location.whatsapp && <p><a class="button" href={'https://wa.me/'+location.whatsapp}>{location.contactLabel}</a></p>}
+      {location.linkedin && <p><a class="text-link" href={location.linkedin}>Perfil en LinkedIn</a></p>}
+    </aside>
+  </section>
+</Public>
+
