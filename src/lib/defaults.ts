@@ -14,7 +14,7 @@ export const defaults: Site = {
     kicker: 'María Paz Aliaga Moscoso', title: 'Abogada civil y de familia con especialización en derecho tributario',
     intro: 'Asesoría jurídica en Chile para personas y empresas, chilenas o extranjeras, con asuntos sujetos al derecho chileno.',
     primary: 'Ver servicios', secondary: 'Contacto y horarios',
-    image: '/images/estudio-perla.webp', imageAlt: 'Espacio de atención con acabados en tonos perla y arena',
+    image: '/images/estudio-perla.webp', imageAlt: 'Interior en tonos perla y arena',
     sectionTitle: 'Áreas de práctica', sectionIntro: 'El alcance de cada asesoría se define a partir de los antecedentes y las necesidades de la consulta.',
     aboutLabel: 'Mi experiencia profesional', newsTitle: 'Noticias y orientación jurídica', contactTitle: 'Contacto y atención',
     seo: seo('Abogada civil, de familia y tributaria en Chile', 'María Paz Aliaga Moscoso. Asesoría en derecho civil, de familia y tributario para clientes chilenos y extranjeros con asuntos en Chile.'),
