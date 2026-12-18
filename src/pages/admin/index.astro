@@ -57,14 +57,14 @@ const emailSent = Astro.url.searchParams.get('correo') === 'enviado';
         <p>Accede con la cuenta autorizada de MPAM.</p>
         {message && <p role="alert">{message}</p>}
         {emailSent && <p role="status">Enviamos un enlace a tu correo. Ábrelo en el mismo navegador.</p>}
-        {enabled && <a class="primary" href="/api/auth/vercel/login/">Iniciar sesión con Vercel</a>}
         {emailEnabled && <form class="email-admin-login" action="/api/auth/email/login/" method="post">
           <div class="field">
             <label for="admin-email">Correo de MPAM</label>
             <input type="email" id="admin-email" name="email" maxlength="254" autocomplete="email" required />
           </div>
-          <button type="submit">Enviar enlace de acceso</button>
+          <button class="primary" type="submit">Enviar enlace de acceso</button>
         </form>}
+        {enabled && <a class="vercel-login" href="/api/auth/vercel/login/">Iniciar sesión con Vercel</a>}
         {!enabled && !emailEnabled && <p>El acceso está pendiente de configuración.</p>}
       </main>
     )}

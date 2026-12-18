@@ -37,8 +37,8 @@ summary { cursor: pointer; font-weight: 700; }
 #editor-errors button { text-decoration: underline; border: 0; background: transparent; padding-left: 0; }
 .login { background: #fffdf7; border: 1px solid #d9cdbb; padding: clamp(1.25rem,5vw,2.5rem); max-width: 520px; }
 .login img,.login p { margin-bottom: 1.1rem; }
-.login .primary { display: inline-flex; align-items: center; }
-.email-admin-login { margin-top: 1.2rem; padding-top: 1.1rem; border-top: 1px solid #d9cdbb; }
+.email-admin-login { margin-bottom: 1.1rem; }
+.vercel-login { display: inline-flex; align-items: center; min-height: 38px; font-size: .9rem; }
 .feedback-inbox { margin-bottom: 1.6rem; }
 .feedback-inbox[open] summary { margin-bottom: .8rem; }
 .feedback-inbox ol { list-style: none; margin: 0; padding: 0; }
