@@ -1,6 +1,10 @@
 ---
 import type { Site } from '../lib/model';
 import { officialOrigin } from '../lib/config';
+import { themeIds } from '../lib/themes';
+import SocialLinks from '../components/SocialLinks.astro';
+import SocialIcon from '../components/SocialIcon.astro';
+import DesignPicker from '../components/DesignPicker.astro';
 import '../styles/site.css';
 interface Props { site: Site; title: string; description: string; canonical?: string; image?: string; structured?: object; noIndex?: boolean }
 const {site,title,description,canonical,image,structured,noIndex} = Astro.props;
@@ -12,11 +16,11 @@ const socialImage = image || site.home.image;
 const location = site.location;
 const whatsapp = location.whatsapp ? 'https://wa.me/' + location.whatsapp : '';
 const phone = location.phone.replace(/[^+\d]/g,'');
-const themeStyle = [site.colors.canvas && '--canvas:'+site.colors.canvas,site.colors.accent && '--accent:'+site.colors.accent].filter(Boolean).join(';');
+const themeStyle = [site.colors.canvas && '--brand-canvas:'+site.colors.canvas,site.colors.accent && '--brand-accent:'+site.colors.accent].filter(Boolean).join(';');
 const schema = structured ? JSON.stringify(structured).replaceAll('<','\\u003c') : '';
 ---
 <!doctype html>
-<html lang="es-CL" data-theme={site.theme} data-motion={site.animation ? 'on' : 'off'} style={themeStyle}>
+<html lang="es-CL" data-theme={site.theme} data-published-theme={site.theme} data-motion={site.animation ? 'on' : 'off'} style={themeStyle}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -33,6 +37,16 @@ const schema = structured ? JSON.stringify(structured).replaceAll('<','\\u003c')
     <meta name="twitter:card" content="summary_large_image" />
     {site.brand.logo && <link rel="icon" href={site.brand.logo} />}
     {schema && <script type="application/ld+json" set:html={schema} />}
+    {site.publicDesigns && <script is:inline define:vars={{themeIds}}>
+      try {
+        const root = document.documentElement;
+        const selected = localStorage.getItem('mpam-design-preview');
+        if (themeIds.includes(selected) && selected !== root.dataset.publishedTheme) {
+          root.dataset.theme = selected;
+          root.setAttribute('data-theme-preview', '');
+        }
+      } catch { /* Keep the published design when storage is unavailable. */ }
+    </script>}
   </head>
   <body>
     <a class="skip" href="#contenido">Saltar al contenido</a>
@@ -45,9 +59,10 @@ const schema = structured ? JSON.stringify(structured).replaceAll('<','\\u003c')
         <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-menu">Menú</button>
         <nav class="main-menu" id="main-menu" aria-label="Navegación principal">
           {site.nav.filter((item) => item.visible).map((item) => <a href={item.href} aria-current={path === item.href || (item.href !== '/' && path.startsWith(item.href)) ? 'page' : undefined}>{item.label}</a>)}
-          {whatsapp && <a class="nav-contact" href={whatsapp}>WhatsApp</a>}
+          {whatsapp && <a class="nav-contact" href={whatsapp}><SocialIcon network="whatsapp" />WhatsApp</a>}
         </nav>
       </div>
+      {site.publicDesigns && <DesignPicker theme={site.theme} />}
     </header>
     <main id="contenido"><slot /></main>
     <footer>
@@ -56,13 +71,17 @@ const schema = structured ? JSON.stringify(structured).replaceAll('<','\\u003c')
           {site.brand.logo && <img src={site.brand.logo} alt="" width="42" height="42" loading="lazy" />}
           <span><strong>{site.brand.name}</strong><small>{site.brand.caption}</small></span>
         </a><p>{site.brand.footer}</p></div>
-        <div><h2>Navegación</h2><ul>{site.nav.filter((item) => item.visible).map((item) => <li><a href={item.href}>{item.label}</a></li>)}</ul></div>
+        <div><h2>Navegación</h2><ul>
+          {site.nav.filter((item) => item.visible).map((item) => <li><a href={item.href}>{item.label}</a></li>)}
+          {site.feedback.enabled && <li><a href="/#opiniones">{site.feedback.title}</a></li>}
+        </ul></div>
         <div><h2>Contacto</h2><ul>
           {location.email && <li><a href={'mailto:' + location.email}>{location.email}</a></li>}
           {phone && <li><a href={'tel:' + phone}>{location.phone}</a></li>}
-          {whatsapp && <li><a href={whatsapp}>WhatsApp</a></li>}
-          {location.linkedin && <li><a href={location.linkedin}>LinkedIn</a></li>}
-        </ul>{location.hours && <p>{location.hours}</p>}</div>
+        </ul>
+          <SocialLinks location={location} />
+          {location.hours && <p>{location.hours}</p>}
+        </div>
       </div>
       <div class="wrap footer-bottom"><span>© {site.brand.name}</span><a href="/admin/">Panel de edición</a></div>
     </footer>

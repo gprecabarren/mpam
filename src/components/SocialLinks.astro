@@ -1,0 +1,15 @@
+---
+import type { Site } from '../lib/model';
+import { socialLinks } from '../lib/social';
+import SocialIcon from './SocialIcon.astro';
+interface Props { location: Site['location']; framed?: boolean }
+const { location, framed = false } = Astro.props;
+const links = socialLinks(location);
+---
+{links.length > 0 && (
+  <ul class:list={['social-links', { 'social-links-framed': framed }]} aria-label="Redes y perfiles">
+    {links.map(({network,name,href}) => (
+      <li><a href={href}><SocialIcon network={network} /><span>{name}</span></a></li>
+    ))}
+  </ul>
+)}

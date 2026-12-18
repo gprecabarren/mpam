@@ -8,7 +8,7 @@ import { siteSchema, type Site } from './model';
 
 const localPath = join(process.cwd(), '.mpam-local', 'content.json');
 export const databaseEnabled = () => !!(setting('SUPABASE_URL') && setting('SUPABASE_SECRET_KEY'));
-function db() {
+export function siteDatabase() {
   return createClient(setting('SUPABASE_URL'), setting('SUPABASE_SECRET_KEY'), {
     auth: {autoRefreshToken:false,persistSession:false,detectSessionInUrl:false},
     global: {fetch: (input, init) => fetch(input, {...init, signal: AbortSignal.timeout(7000)})},
@@ -29,7 +29,7 @@ export async function loadContent(url: URL, strict = false): Promise<Stored> {
   try {
     if (localEditor(url)) return getLocal();
     if (databaseEnabled()) {
-      const {data,error} = await db().from('mpam_site').select('content, revision').eq('id',1).single();
+      const {data,error} = await siteDatabase().from('mpam_site').select('content, revision').eq('id',1).single();
       if (error) throw error;
       return parse(data);
     }
@@ -57,7 +57,7 @@ export async function saveContent(url: URL, site: Site, revision: number) {
     return next;
   }
   if (!databaseEnabled()) throw Error('Sin conexión a la base de datos.');
-  const {data,error} = await db().from('mpam_site').update({content:site,revision:revision+1,updated_at:new Date().toISOString()})
+  const {data,error} = await siteDatabase().from('mpam_site').update({content:site,revision:revision+1,updated_at:new Date().toISOString()})
     .eq('id',1).eq('revision',revision).select('revision').maybeSingle();
   if (error) throw error;
   return data?.revision ?? null;
@@ -71,7 +71,7 @@ export async function saveImage(url: URL, file: Uint8Array, type: string, ext: s
     return '/uploads/' + path;
   }
   if (!databaseEnabled()) throw Error('Sin conexión a archivos.');
-  const storage = db().storage.from('mpam-media');
+  const storage = siteDatabase().storage.from('mpam-media');
   const {error} = await storage.upload(path,file,{contentType:type,cacheControl:'31536000',upsert:false});
   if (error) throw error;
   return storage.getPublicUrl(path).data.publicUrl;

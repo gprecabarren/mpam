@@ -1,0 +1,66 @@
+---
+import { themeIds, themes, type Theme } from '../lib/themes';
+interface Props { theme: Theme }
+const { theme } = Astro.props;
+---
+<div class="design-bar" hidden data-design-picker>
+  <div class="wrap design-bar-inner">
+    <details>
+      <summary>
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+          <rect x="3" y="3" width="7" height="7" rx="1" />
+          <rect x="14" y="3" width="7" height="7" rx="1" />
+          <rect x="3" y="14" width="7" height="7" rx="1" />
+          <rect x="14" y="14" width="7" height="7" rx="1" />
+        </svg>
+        <span>Cambiar diseño</span>
+        <span class="design-current" data-design-current>{themes[theme].name}</span>
+      </summary>
+      <div class="design-options">
+        <div class="design-buttons" role="group" aria-label="Diseños del sitio">
+          {themeIds.map((id) => (
+            <button type="button" data-design-option={id} aria-pressed={id === theme}>
+              <span class="design-swatches" aria-hidden="true">{themes[id].swatches.map((color) => <i style={`--swatch:${color}`}></i>)}</span>
+              <span>{themes[id].name}</span>
+            </button>
+          ))}
+        </div>
+        <button type="button" class="design-reset" data-design-reset hidden>Volver al diseño publicado</button>
+      </div>
+    </details>
+  </div>
+</div>
+<script>
+  import { themes, type Theme } from '../lib/themes';
+
+  const picker = document.querySelector<HTMLElement>('[data-design-picker]');
+  if (picker) {
+    const root = document.documentElement;
+    const published = root.dataset.publishedTheme as Theme;
+    const current = picker.querySelector<HTMLElement>('[data-design-current]');
+    const reset = picker.querySelector<HTMLButtonElement>('[data-design-reset]');
+    const options = picker.querySelectorAll<HTMLButtonElement>('[data-design-option]');
+
+    function update(theme: Theme) {
+      root.dataset.theme = theme;
+      root.toggleAttribute('data-theme-preview', theme !== published);
+      if (current) current.textContent = themes[theme].name;
+      if (reset) reset.hidden = theme === published;
+      options.forEach((option) => option.setAttribute('aria-pressed', String(option.dataset.designOption === theme)));
+    }
+    function choose(theme: Theme) {
+      update(theme);
+      try {
+        if (theme === published) localStorage.removeItem('mpam-design-preview');
+        else localStorage.setItem('mpam-design-preview', theme);
+      } catch { /* The selector still works without site storage. */ }
+    }
+    options.forEach((option) => option.addEventListener('click', () => choose(option.dataset.designOption as Theme)));
+    reset?.addEventListener('click', () => {
+      choose(published);
+      picker.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
+    });
+    update(root.dataset.theme as Theme);
+    picker.hidden = false;
+  }
+</script>

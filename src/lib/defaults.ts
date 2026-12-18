@@ -1,7 +1,8 @@
 import type { Site } from './model';
+import { feedbackDefaults, homePortrait, nexoProfile } from './site-options';
 const seo = (title: string, description: string) => ({ title, description });
 export const defaults: Site = {
-  theme: 'perla', animation: true, colors: { canvas: '', accent: '' },
+  theme: 'perla', animation: true, publicDesigns: true, colors: { canvas: '', accent: '' },
   brand: { name: 'María Paz Aliaga Moscoso', caption: 'Abogada', logo: '/images/monograma.svg', logoAlt: 'Monograma de María Paz Aliaga', footer: 'Asesoría en derecho chileno para personas, profesionales independientes y empresas.' },
   nav: [
     { href: '/', label: 'Inicio', visible: true },
@@ -15,6 +16,7 @@ export const defaults: Site = {
     intro: 'Asesoría jurídica en Chile para personas y empresas, chilenas o extranjeras, con asuntos sujetos al derecho chileno.',
     primary: 'Ver servicios', secondary: 'Contacto y horarios',
     image: '/images/estudio-perla.webp', imageAlt: 'Interior en tonos perla y arena',
+    ...homePortrait,
     sectionTitle: 'Áreas de práctica', sectionIntro: 'El alcance de cada asesoría se define a partir de los antecedentes y las necesidades de la consulta.',
     aboutLabel: 'Mi experiencia profesional', newsTitle: 'Noticias y orientación jurídica', contactTitle: 'Contacto y atención',
     seo: seo('Abogada civil, de familia y tributaria en Chile', 'María Paz Aliaga Moscoso. Asesoría en derecho civil, de familia y tributario para clientes chilenos y extranjeros con asuntos en Chile.'),
@@ -42,9 +44,10 @@ export const defaults: Site = {
     intro: 'Atención en Chile previa coordinación. Escribe por WhatsApp o correo para consultar disponibilidad y confirmar la modalidad de reunión.',
     locality: 'Chile', address: '', hours: 'Horario de consultas previa coordinación',
     email: 'mariapazaliagamoscoso@gmail.com', phone: '+56 9 8189 8466', whatsapp: '56981898466',
-    maps: '', linkedin: 'https://www.linkedin.com/in/mpam/', contactLabel: 'Escribir por WhatsApp',
+    maps: '', linkedin: 'https://www.linkedin.com/in/mpam/', nexo: nexoProfile, contactLabel: 'Escribir por WhatsApp',
     seo: seo('Ubicación y contacto | Abogada en Chile', 'Información de contacto de María Paz Aliaga Moscoso para consultas jurídicas en Chile, previa coordinación.'),
   },
+  feedback: feedbackDefaults,
   services: [
     { slug: 'derecho-tributario', title: 'Derecho tributario', summary: 'Planificación y cumplimiento para contribuyentes, profesionales independientes y pymes con actividad en Chile.', content: 'La consulta identifica los antecedentes tributarios que conviene revisar y delimita las preguntas del caso. Puede abordar organización documental, planificación, cumplimiento y revisión del régimen tributario aplicable.\n\nEl encargo se define tras revisar el tipo de contribuyente, las operaciones involucradas y la documentación disponible.', image: '', imageAlt: '', seo: seo('Asesoría en derecho tributario en Chile', 'Consulta jurídica en planificación, cumplimiento y materias tributarias chilenas para contribuyentes y pymes.') },
     { slug: 'derecho-civil', title: 'Derecho civil', summary: 'Asesoría en contratos, propiedad, obligaciones y asuntos sucesorios bajo derecho chileno.', content: 'La consulta permite revisar contratos y otros documentos, ordenar los antecedentes de un conflicto y evaluar las alternativas disponibles.\n\nEn asuntos de propiedad o sucesiones, el primer paso es identificar los antecedentes y trámites relevantes para delimitar el encargo.', image: '', imageAlt: '', seo: seo('Abogada de derecho civil en Chile', 'Asesoría en contratos, propiedad, obligaciones y asuntos sucesorios sujetos al derecho chileno.') },

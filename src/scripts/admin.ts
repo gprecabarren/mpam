@@ -1,4 +1,5 @@
-import { themeNames, type Site } from '../lib/model';
+import type { Site } from '../lib/model';
+import { themeIds, themes, type Theme } from '../lib/themes';
 
 type Value = string | boolean | Data | Value[];
 type Data = { [key: string]: Value };
@@ -7,35 +8,32 @@ type Input = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 const form = document.querySelector<HTMLFormElement>('#editor');
 
 const sections: { name: string; keys: (keyof Site)[] }[] = [
-  { name: 'Marca y temas', keys: ['theme', 'colors', 'animation', 'brand', 'nav'] },
+  { name: 'Marca y diseños', keys: ['theme', 'publicDesigns', 'colors', 'animation', 'brand', 'nav'] },
   { name: 'Inicio', keys: ['home'] },
   { name: 'Servicios', keys: ['servicesPage', 'services'] },
   { name: 'Noticias', keys: ['newsPage', 'news'] },
-  { name: 'Ubicación', keys: ['location'] },
+  { name: 'Ubicación y redes', keys: ['location'] },
   { name: 'Sobre mí', keys: ['about'] },
+  { name: 'Opiniones y sugerencias', keys: ['feedback'] },
 ];
 const labels: Record<string,string> = {
-  theme: 'Tema visual', animation: 'Animaciones al desplazarse', canvas: 'Fondo general', accent: 'Acento',
+  theme: 'Diseño publicado', publicDesigns: 'Mostrar selector de diseño a visitantes',
+  animation: 'Animaciones al desplazarse', canvas: 'Fondo general', accent: 'Acento',
   colors: 'Colores personalizados', brand: 'Identidad', nav: 'Menú público', href: 'Ruta', visible: 'Visible',
   label: 'Etiqueta', name: 'Nombre público', caption: 'Cargo', logo: 'Imagen del monograma', logoAlt: 'Texto alternativo del logo',
   footer: 'Descripción del pie de página', home: 'Portada', kicker: 'Encabezado pequeño', title: 'Título',
   intro: 'Introducción', primary: 'Botón Servicios', secondary: 'Botón Contacto', image: 'Imagen',
-  imageAlt: 'Texto alternativo de la imagen', sectionTitle: 'Título de áreas', sectionIntro: 'Introducción de áreas',
+  imageAlt: 'Texto alternativo de la imagen', portrait: 'Retrato de inicio', portraitAlt: 'Texto alternativo del retrato',
+  sectionTitle: 'Título de áreas', sectionIntro: 'Introducción de áreas',
   aboutLabel: 'Título de perfil', newsTitle: 'Título de noticias', contactTitle: 'Título de contacto',
   seo: 'Buscadores (SEO)', 'seo.title': 'Título para buscadores', description: 'Descripción para buscadores',
   servicesPage: 'Página de servicios', services: 'Servicios', newsPage: 'Página de noticias', news: 'Publicaciones',
   about: 'Perfil profesional', experience: 'Trayectoria', values: 'Propuestas de valor', location: 'Ubicación y contacto',
   locality: 'Cobertura', address: 'Dirección', hours: 'Horario', email: 'Correo público', phone: 'Teléfono',
   whatsapp: 'Número de WhatsApp con código de país', maps: 'Enlace al mapa', linkedin: 'Enlace de LinkedIn',
+  nexo: 'Enlace a NexoAbogados', feedback: 'Sección de opiniones y sugerencias', 'feedback.enabled': 'Mostrar sección y aceptar comentarios',
   contactLabel: 'Etiqueta del botón de WhatsApp', slug: 'Ruta corta', summary: 'Resumen', content: 'Contenido',
   date: 'Fecha de publicación', published: 'Publicada', text: 'Descripción',
-};
-const swatches: Record<Site['theme'], string[]> = {
-  perla: ['#f7f3e8', '#dccaab', '#b99668', '#382c21'],
-  noche: ['#eef0f4', '#b8c5d8', '#a7814d', '#12233a'],
-  petroleo: ['#eff3ec', '#b8cec0', '#ab8e58', '#103d36'],
-  granate: ['#f6eeec', '#d8bdc2', '#b98972', '#4a152a'],
-  cobalto: ['#eef1fb', '#c6cfe8', '#b08554', '#192c68'],
 };
 const slug = () => 'nuevo-' + crypto.randomUUID().slice(0,8);
 const entry = (): Data => ({ slug: slug(), title: '', summary: '', content: '', image: '', imageAlt: '', seo: { title: '', description: '' } });
@@ -143,15 +141,15 @@ async function init(form: HTMLFormElement) {
     let input: Input;
     if (key === 'theme') {
       const select = make('select');
-      for (const [id, name] of Object.entries(themeNames)) {
-        const option = make('option',name);
+      for (const id of themeIds) {
+        const option = make('option',themes[id].name);
         option.value = id;
         select.append(option);
       }
       const strip = make('div');
       strip.className = 'swatches';
       strip.setAttribute('aria-hidden','true');
-      const refresh = () => strip.replaceChildren(...swatches[select.value as Site['theme']].map((color) => {
+      const refresh = () => strip.replaceChildren(...themes[select.value as Theme].swatches.map((color) => {
         const sample = make('span');
         sample.style.backgroundColor = color;
         return sample;
@@ -180,6 +178,7 @@ async function init(form: HTMLFormElement) {
         control.readOnly = key === 'href';
         if (path[0] === 'colors') control.placeholder = '#000000 · vacío usa el color del tema';
         if (key === 'whatsapp') { control.inputMode = 'numeric'; control.placeholder = '56912345678'; }
+        if (key === 'linkedin' || key === 'nexo') { control.type = 'url'; control.placeholder = 'https://'; }
         group.append(labelNode,control);
       }
       input = control;
@@ -191,7 +190,7 @@ async function init(form: HTMLFormElement) {
       if (input instanceof HTMLInputElement && input.type === 'checkbox') assign(input.checked);
       else assign(input.value);
     });
-    if (key === 'logo' || key === 'image') {
+    if (key === 'logo' || key === 'image' || key === 'portrait') {
       const preview = make('img');
       preview.alt = '';
       preview.className = 'preview';

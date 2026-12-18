@@ -1,0 +1,68 @@
+---
+import type { Site } from '../lib/model';
+interface Props { feedback: Site['feedback'] }
+const { feedback } = Astro.props;
+const notices = new Map([
+  ['enviada', 'Gracias por enviar tu comentario.'],
+  ['invalida', 'Elige un tipo de comentario y escribe entre 10 y 1200 caracteres.'],
+  ['limite', 'Alcanzaste el límite de envíos. Vuelve a intentarlo más tarde.'],
+  ['error', 'El comentario no se pudo guardar. Inténtalo nuevamente.'],
+]);
+const status = Astro.url.searchParams.get('opinion');
+---
+<section class="feedback-section" id="opiniones" aria-labelledby="feedback-title">
+  <div class="wrap feedback-grid">
+    <div>
+      <h2 id="feedback-title">{feedback.title}</h2>
+      <p>{feedback.intro}</p>
+    </div>
+    <form class="feedback-form" action="/api/feedback/" method="post" data-feedback-form>
+      <div class="feedback-field">
+        <label for="feedback-category">Tipo de comentario</label>
+        <select id="feedback-category" name="category" required>
+          <option value="">Selecciona una opción</option>
+          <option value="opinion">Opinión</option>
+          <option value="suggestion">Sugerencia</option>
+        </select>
+      </div>
+      <div class="feedback-field">
+        <label for="feedback-message">Tu comentario</label>
+        <textarea id="feedback-message" name="message" rows="4" minlength="10" maxlength="1200" aria-describedby="feedback-note" required></textarea>
+        <p id="feedback-note">El comentario es privado. Evita incluir datos personales o antecedentes de tu caso.</p>
+      </div>
+      <div hidden><label for="feedback-website">Sitio web</label><input id="feedback-website" name="website" autocomplete="off" tabindex="-1" /></div>
+      <div class="feedback-action">
+        <button class="button" type="submit">Enviar comentario</button>
+        <p class="feedback-status" role="status" data-feedback-status data-result={status === 'enviada' ? 'success' : status ? 'error' : undefined}>{status && notices.get(status)}</p>
+      </div>
+    </form>
+  </div>
+</section>
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-feedback-form]');
+  const status = form?.querySelector<HTMLElement>('[data-feedback-status]');
+  const submit = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
+
+  if (form && status && submit) {
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      submit.disabled = true;
+      status.textContent = 'Enviando…';
+      delete status.dataset.result;
+      try {
+        const params = new URLSearchParams();
+        new FormData(form).forEach((value, field) => { if (typeof value === 'string') params.set(field, value); });
+        const response = await fetch(form.action, { method: 'POST', body: params, headers: { Accept: 'application/json' } });
+        const result = await response.json();
+        if (response.ok) form.reset();
+        status.textContent = result.message;
+        status.dataset.result = response.ok ? 'success' : 'error';
+      } catch {
+        status.textContent = 'El comentario no se pudo enviar. Inténtalo nuevamente.';
+        status.dataset.result = 'error';
+      } finally {
+        submit.disabled = false;
+      }
+    });
+  }
+</script>

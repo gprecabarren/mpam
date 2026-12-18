@@ -38,3 +38,11 @@ summary { cursor: pointer; font-weight: 700; }
 .login { background: #fffdf7; border: 1px solid #d9cdbb; padding: clamp(1.25rem,5vw,2.5rem); max-width: 520px; }
 .login img,.login p { margin-bottom: 1.1rem; }
 .login .primary { display: inline-flex; align-items: center; }
+.feedback-inbox { margin-bottom: 1.6rem; }
+.feedback-inbox[open] summary { margin-bottom: .8rem; }
+.feedback-inbox ol { list-style: none; margin: 0; padding: 0; }
+.feedback-inbox li { border-top: 1px solid #d9cdbb; padding: .85rem 0; }
+.feedback-inbox time { margin-left: .6rem; color: #62554a; font-size: .83rem; }
+.feedback-inbox li p { margin-top: .38rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.inbox-controls { display: flex; flex-wrap: wrap; gap: .5rem; }
+.inbox-controls button[hidden] { display: none; }
