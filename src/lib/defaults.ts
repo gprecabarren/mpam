@@ -43,7 +43,7 @@ export const defaults: Site = {
     title: 'Ubicación y canales de atención',
     intro: 'Atención en Chile previa coordinación. Escribe por WhatsApp o correo para consultar disponibilidad y confirmar la modalidad de reunión.',
     locality: 'Chile', address: '', hours: 'Horario de consultas previa coordinación',
-    email: 'mariapazaliagamoscoso@gmail.com', phone: '+56 9 8189 8466', whatsapp: '56981898466',
+    email: 'contacto.mpam@gmail.com', phone: '+56 9 8189 8466', whatsapp: '56981898466',
     maps: '', linkedin: 'https://www.linkedin.com/in/mpam/', nexo: nexoProfile, contactLabel: 'Escribir por WhatsApp',
     seo: seo('Ubicación y contacto | Abogada en Chile', 'Información de contacto de María Paz Aliaga Moscoso para consultas jurídicas en Chile, previa coordinación.'),
   },
