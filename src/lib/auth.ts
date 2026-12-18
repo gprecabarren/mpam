@@ -7,14 +7,25 @@ const issuer = 'https://vercel.com';
 const jwks = createRemoteJWKSet(new URL('/.well-known/jwks', issuer));
 const session = 'mpam_admin';
 const attempt = 'mpam_login';
-const cookie = { path: '/', httpOnly: true, secure: true, sameSite: 'lax' } as const;
+export const sessionCookie = { path: '/', httpOnly: true, secure: true, sameSite: 'lax' } as const;
 const callbackPath = '/api/auth/vercel/callback/';
 const allowed = () => setting('ADMIN_EMAILS').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 const key = () => new TextEncoder().encode(setting('ADMIN_SESSION_SECRET'));
 const random = () => randomBytes(32).toString('base64url');
 
+export function adminEmailAllowed(email: string) {
+  return allowed().includes(email);
+}
+export function sessionConfigured() {
+  return key().length >= 32 && allowed().length > 0;
+}
 export function authConfigured() {
-  return !!(setting('VERCEL_APP_CLIENT_ID') && setting('VERCEL_APP_CLIENT_SECRET') && key().length >= 32 && allowed().length);
+  return sessionConfigured() && !!(setting('VERCEL_APP_CLIENT_ID') && setting('VERCEL_APP_CLIENT_SECRET'));
+}
+export async function openEditorSession(ctx: APIContext, email: string, subject: string) {
+  const token = await new SignJWT({email}).setProtectedHeader({alg:'HS256'}).setIssuer('mpam').setAudience('mpam-admin')
+    .setSubject(subject).setIssuedAt().setExpirationTime('8h').sign(key());
+  ctx.cookies.set(session, token, {...sessionCookie,maxAge:28800});
 }
 export function denyCache(ctx: { response: { headers: Headers } }) {
   ctx.response.headers.set('Cache-Control', 'private, no-store');
@@ -30,7 +41,7 @@ export function sameOrigin(ctx: APIContext) {
 }
 export async function editor(ctx: APIContext) {
   if (localEditor(ctx.url)) return 'Vista de edición local';
-  if (!authConfigured() || ctx.url.origin !== officialOrigin()) return null;
+  if (!sessionConfigured() || ctx.url.origin !== officialOrigin()) return null;
   const token = ctx.cookies.get(session)?.value;
   if (!token) return null;
   try {
@@ -41,7 +52,7 @@ export async function editor(ctx: APIContext) {
 export function login(ctx: APIContext) {
   if (!authConfigured() || ctx.url.origin !== officialOrigin()) return ctx.redirect('/admin/?error=configuracion');
   const verifier = random(), state = random(), nonce = random();
-  ctx.cookies.set(attempt, JSON.stringify({verifier,state,nonce}), {...cookie,maxAge:600});
+  ctx.cookies.set(attempt, JSON.stringify({verifier,state,nonce}), {...sessionCookie,maxAge:600});
   const next = new URL('/oauth/authorize', issuer);
   next.search = new URLSearchParams({
     client_id: setting('VERCEL_APP_CLIENT_ID'), redirect_uri: officialOrigin()+callbackPath, response_type:'code',
@@ -53,7 +64,7 @@ export function login(ctx: APIContext) {
 }
 export async function completeLogin(ctx: APIContext) {
   const raw = ctx.cookies.get(attempt)?.value;
-  ctx.cookies.delete(attempt,cookie);
+  ctx.cookies.delete(attempt,sessionCookie);
   if (!raw || !authConfigured() || ctx.url.origin !== officialOrigin()) return ctx.redirect('/admin/?error=acceso');
   try {
     const {verifier, state, nonce} = JSON.parse(raw);
@@ -69,15 +80,13 @@ export async function completeLogin(ctx: APIContext) {
     const {payload} = await jwtVerify(id_token,jwks,{issuer,audience:setting('VERCEL_APP_CLIENT_ID'),algorithms:['RS256'],requiredClaims:['exp','sub','nonce']});
     const email = typeof payload.email === 'string' ? payload.email.toLowerCase() : '';
     if (!nonce || payload.nonce !== nonce || payload.email_verified === false || !allowed().includes(email)) return ctx.redirect('/admin/?error=autorizacion');
-    const token = await new SignJWT({email}).setProtectedHeader({alg:'HS256'}).setIssuer('mpam').setAudience('mpam-admin')
-      .setSubject(payload.sub!).setIssuedAt().setExpirationTime('8h').sign(key());
-    ctx.cookies.set(session, token, {...cookie,maxAge:28800});
+    await openEditorSession(ctx, email, payload.sub!);
     return ctx.redirect('/admin/');
   } catch { return ctx.redirect('/admin/?error=acceso'); }
 }
 export function logout(ctx: APIContext) {
   if (!sameOrigin(ctx)) return json({error:'Origen no permitido'},403);
-  ctx.cookies.delete(session,cookie);
+  ctx.cookies.delete(session,sessionCookie);
   return ctx.redirect('/admin/',303);
 }
 

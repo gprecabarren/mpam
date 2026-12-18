@@ -1,14 +1,19 @@
 ---
 import { authConfigured, denyCache, editor } from '../../lib/auth';
+import { emailAuthConfigured } from '../../lib/email-auth';
 import '../../styles/admin.css';
 
 denyCache(Astro);
 const email = await editor(Astro);
 const enabled = authConfigured();
+const emailEnabled = emailAuthConfigured();
 const code = Astro.url.searchParams.get('error');
-const message = code === 'autorizacion' ? 'La cuenta de Vercel no tiene acceso a este panel.'
+const message = code === 'autorizacion' ? 'La cuenta indicada no tiene acceso a este panel.'
   : code === 'acceso' ? 'No se pudo iniciar sesión. Vuelve a intentarlo.'
+  : code === 'correo' ? 'No se pudo enviar el enlace. Espera un momento antes de volver a intentarlo.'
+  : code === 'enlace' ? 'Solicita un enlace nuevo y ábrelo en el mismo navegador.'
   : code === 'configuracion' ? 'El inicio de sesión todavía no está disponible para esta dirección.' : '';
+const emailSent = Astro.url.searchParams.get('correo') === 'enviado';
 ---
 <!doctype html>
 <html lang="es-CL">
@@ -49,10 +54,18 @@ const message = code === 'autorizacion' ? 'La cuenta de Vercel no tiene acceso a
       <main class="login">
         <img src="/images/monograma.svg" width="55" height="55" alt="" />
         <h1>Panel de edición</h1>
-        <p>Accede con la cuenta de Vercel autorizada para administrar este sitio.</p>
+        <p>Accede con la cuenta autorizada de MPAM.</p>
         {message && <p role="alert">{message}</p>}
+        {emailSent && <p role="status">Enviamos un enlace a tu correo. Ábrelo en el mismo navegador.</p>}
         {enabled && <a class="primary" href="/api/auth/vercel/login/">Iniciar sesión con Vercel</a>}
-        {!enabled && <p>El acceso con Vercel está pendiente de configuración.</p>}
+        {emailEnabled && <form class="email-admin-login" action="/api/auth/email/login/" method="post">
+          <div class="field">
+            <label for="admin-email">Correo de MPAM</label>
+            <input type="email" id="admin-email" name="email" maxlength="254" autocomplete="email" required />
+          </div>
+          <button type="submit">Enviar enlace de acceso</button>
+        </form>}
+        {!enabled && !emailEnabled && <p>El acceso está pendiente de configuración.</p>}
       </main>
     )}
     <script src="../../scripts/admin.ts"></script>
