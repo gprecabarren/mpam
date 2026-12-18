@@ -1,0 +1,35 @@
+---
+import Public from '../layouts/Public.astro';
+import PublicHeader from '../components/PublicHeader.astro';
+import { loadContent } from '../lib/content';
+const { site } = await loadContent(Astro.url);
+---
+<Public
+  site={site}
+  title="Privacidad"
+  description="Información sobre la medición de visitas, las preferencias del navegador y los canales de contacto de MPAM."
+>
+  <PublicHeader kicker="Datos personales" title="Privacidad" intro="Cómo se usan los datos al visitar este sitio o enviar una sugerencia." />
+  <div class="wrap section privacy-content">
+    <section>
+      <h2>Medición de visitas</h2>
+      <p>Si aceptas la medición, Google Analytics recibe información sobre las páginas que visitas, el origen de la visita y el tipo de navegador o dispositivo. Google Analytics usa cookies para distinguir visitas y elaborar estadísticas de uso del sitio. Puedes consultar <a href="https://policies.google.com/technologies/partner-sites?hl=es">cómo usa Google los datos de los sitios que utilizan sus servicios</a>.</p>
+      <p>El sitio guarda tu elección en el almacenamiento de este navegador. Puedes cambiarla desde «Preferencias de medición» en el pie de página.</p>
+    </section>
+    <section>
+      <h2>Opiniones y sugerencias</h2>
+      <p>Si envías una opinión o sugerencia, tu mensaje queda disponible para revisión en el panel privado del sitio. Evita incluir datos de terceros, documentos o información confidencial de tu caso.</p>
+    </section>
+    <section>
+      <h2>Servicios externos y consultas</h2>
+      <p>Los servicios externos, como WhatsApp y LinkedIn, aplican sus propias políticas de privacidad cuando ingresas a ellos.</p>
+      {site.location.email && <p>Para consultas de privacidad, escribe a <a href={'mailto:' + site.location.email}>{site.location.email}</a>.</p>}
+    </section>
+  </div>
+</Public>
+
+<style>
+  .privacy-content { display: grid; gap: 1.8rem; }
+  .privacy-content section { max-width: 68ch; }
+  .privacy-content section p { margin-top: .65rem; }
+</style>

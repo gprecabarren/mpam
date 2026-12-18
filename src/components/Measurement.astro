@@ -1,0 +1,115 @@
+---
+interface Props { containerId: string }
+const { containerId } = Astro.props;
+---
+<section class="measurement" aria-labelledby="measurement-title" data-measurement hidden>
+  <h2 id="measurement-title" tabindex="-1">Medición de visitas</h2>
+  <p>Con tu permiso, usamos Google Analytics para saber qué páginas se visitan. Puedes cambiar tu preferencia desde el pie de página.</p>
+  <div class="measurement-actions">
+    <button class="button" type="button" data-measurement-choice="granted">Aceptar medición</button>
+    <button class="button secondary" type="button" data-measurement-choice="denied">Continuar sin medición</button>
+    <a href="/privacidad/">Privacidad</a>
+  </div>
+</section>
+
+<script is:inline define:vars={{ containerId }}>
+  (() => {
+    const banner = document.querySelector('[data-measurement]');
+    const settings = document.querySelector('[data-measurement-settings]');
+    const storageKey = 'mpam-measurement';
+    let active = false;
+    let reopened = false;
+    let preference;
+
+    try { preference = localStorage.getItem(storageKey); } catch { /* Use this page only. */ }
+
+    const consent = (command, analyticsStorage) => {
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { window.dataLayer.push(arguments); }
+      gtag('consent', command, {
+        analytics_storage: analyticsStorage,
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+      });
+    };
+
+    const start = () => {
+      if (active) return;
+      active = true;
+      consent('default', 'denied');
+      consent('update', 'granted');
+      window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+      const script = document.createElement('script');
+      script.async = true;
+      script.src = 'https://www.googletagmanager.com/gtm.js?id=' + containerId;
+      document.head.append(script);
+    };
+
+    const revoke = () => {
+      if (!active) return;
+      consent('update', 'denied');
+      for (const cookie of document.cookie.split(';')) {
+        const name = cookie.split('=', 1)[0].trim();
+        if (!/^_ga(?:_[a-zA-Z0-9]+)?$/.test(name)) continue;
+        const expired = name + '=; Max-Age=0; Path=/; Secure';
+        document.cookie = expired;
+        document.cookie = expired + '; Domain=' + location.hostname;
+      }
+    };
+
+    settings.hidden = false;
+    settings.addEventListener('click', () => {
+      reopened = true;
+      banner.hidden = false;
+      banner.querySelector('h2').focus();
+    });
+    banner.querySelectorAll('[data-measurement-choice]').forEach((button) => {
+      button.addEventListener('click', () => {
+        preference = button.dataset.measurementChoice;
+        let stored = false;
+        try {
+          localStorage.setItem(storageKey, preference);
+          stored = true;
+        } catch { /* The choice still applies to this page. */ }
+        banner.hidden = true;
+        if (reopened) settings.focus();
+        reopened = false;
+        if (preference === 'granted') start();
+        else if (active) {
+          revoke();
+          if (stored) location.reload();
+        }
+      });
+    });
+    window.addEventListener('storage', (event) => {
+      if (event.key === storageKey && event.newValue === 'denied' && active) {
+        revoke();
+        location.reload();
+      }
+    });
+
+    if (preference === 'granted') start();
+    else if (preference !== 'denied') banner.hidden = false;
+  })();
+</script>
+
+<style>
+  .measurement {
+    position: fixed;
+    right: max(1rem, env(safe-area-inset-right));
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    z-index: 7;
+    width: min(29rem, calc(100% - 2rem));
+    padding: clamp(1rem, 3vw, 1.35rem);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    background: var(--paper);
+    box-shadow: 0 8px 26px #231b1424;
+  }
+  .measurement h2 { font-size: 1.15rem; }
+  .measurement p { margin-block: .35rem .85rem; color: var(--muted); font-size: .95rem; }
+  .measurement-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem .75rem; }
+  .measurement-actions button { cursor: pointer; }
+  .measurement-actions a { font-size: .88rem; }
+</style>

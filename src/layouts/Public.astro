@@ -1,14 +1,17 @@
 ---
 import type { Site } from '../lib/model';
-import { officialOrigin } from '../lib/config';
+import { officialOrigin, setting } from '../lib/config';
 import { themeIds } from '../lib/themes';
 import SocialLinks from '../components/SocialLinks.astro';
 import SocialIcon from '../components/SocialIcon.astro';
 import DesignPicker from '../components/DesignPicker.astro';
+import Measurement from '../components/Measurement.astro';
 import '../styles/site.css';
 interface Props { site: Site; title: string; description: string; canonical?: string; image?: string; structured?: object; noIndex?: boolean }
 const {site,title,description,canonical,image,structured,noIndex} = Astro.props;
 const origin = officialOrigin();
+const tagManagerId = setting('MPAM_GTM_ID');
+const hasMeasurement = Astro.url.origin === origin && /^GTM-[A-Z0-9]+$/.test(tagManagerId);
 const path = Astro.url.pathname;
 const link = canonical || new URL(path,origin).href;
 const brandTitle = title.includes(site.brand.name) ? title : [title,site.brand.name].filter(Boolean).join(' | ');
@@ -74,6 +77,8 @@ const schema = structured ? JSON.stringify(structured).replaceAll('<','\\u003c')
         <div><h2>Navegación</h2><ul>
           {site.nav.filter((item) => item.visible).map((item) => <li><a href={item.href}>{item.label}</a></li>)}
           {site.feedback.enabled && <li><a href="/#opiniones">{site.feedback.title}</a></li>}
+          <li><a href="/privacidad/">Privacidad</a></li>
+          {hasMeasurement && <li><button class="measurement-settings" type="button" data-measurement-settings hidden>Preferencias de medición</button></li>}
         </ul></div>
         <div><h2>Contacto</h2><ul>
           {location.email && <li><a href={'mailto:' + location.email}>{location.email}</a></li>}
@@ -85,6 +90,7 @@ const schema = structured ? JSON.stringify(structured).replaceAll('<','\\u003c')
       </div>
       <div class="wrap footer-bottom"><span>© {site.brand.name}</span><a href="/admin/">Panel de edición</a></div>
     </footer>
+    {hasMeasurement && <Measurement containerId={tagManagerId} />}
     <script>
       const btn = document.querySelector<HTMLButtonElement>('.menu-toggle');
       const nav = document.querySelector<HTMLElement>('#main-menu');
@@ -113,4 +119,18 @@ const schema = structured ? JSON.stringify(structured).replaceAll('<','\\u003c')
     </script>
   </body>
 </html>
+
+<style>
+  .measurement-settings {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    text-decoration: underline;
+    text-underline-offset: .18em;
+    cursor: pointer;
+  }
+</style>
 
