@@ -1,0 +1,32 @@
+name: Comprobación externa de Supabase
+
+on:
+  schedule:
+    - cron: '43 3,9,15,21 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  verify:
+    name: Consultar la API de Supabase
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      SUPABASE_URL: https://xskbkiwuhodtftbbhghj.supabase.co
+      SUPABASE_PUBLISHABLE_KEY: ${{ secrets.MPAM_SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - name: Verificar que la base de datos responda
+        shell: bash
+        run: |
+          : "${SUPABASE_PUBLISHABLE_KEY:?Falta configurar la clave pública de Supabase}"
+          response=$(curl --fail --silent --show-error \
+            --connect-timeout 8 --max-time 15 --retry 2 --retry-max-time 40 \
+            --header "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
+            --request POST --header 'Content-Type: application/json' --data '{}' \
+            "${SUPABASE_URL}/rest/v1/rpc/mpam_database_health")
+          if [[ "$response" != true ]]; then
+            printf '%s\n' 'Respuesta inesperada de Supabase.' >&2
+            exit 1
+          fi
+          printf '%s\n' 'La API confirmó que la base de datos responde.'
