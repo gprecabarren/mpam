@@ -1,7 +1,7 @@
 type Status = 'pending' | 'approved' | 'rejected';
 type FeedbackItem = { id: string; category: 'opinion' | 'suggestion'; message: string; created_at: string; author_name: string | null; status: Status };
 const statusLabels: Record<Status,string> = { pending: 'Pendiente', approved: 'Publicado', rejected: 'Rechazado' };
-const inbox = document.querySelector<HTMLDetailsElement>('[data-inbox]');
+const inbox = document.querySelector<HTMLElement>('[data-inbox]');
 const list = inbox?.querySelector<HTMLOListElement>('[data-inbox-items]');
 const inboxStatus = inbox?.querySelector<HTMLParagraphElement>('[data-inbox-status]');
 const previous = inbox?.querySelector<HTMLButtonElement>('[data-inbox-previous]');
@@ -26,7 +26,11 @@ if (inbox && list && inboxStatus && previous && next && filters) {
       list.replaceChildren(...data.items.map((item) => {
         const entry = document.createElement('li');
         const title = document.createElement('strong');
-        title.textContent = (item.author_name || 'Envío anterior sin nombre') + ' · ' + (item.category === 'opinion' ? 'Opinión' : 'Sugerencia') + ' · ' + statusLabels[item.status];
+        title.textContent = (item.author_name || 'Envío anterior sin nombre') + ' · ' + (item.category === 'opinion' ? 'Opinión' : 'Sugerencia');
+        const badge = document.createElement('span');
+        badge.className = 'inbox-state';
+        badge.dataset.state = item.status;
+        badge.textContent = statusLabels[item.status];
         const time = document.createElement('time');
         time.dateTime = item.created_at;
         time.textContent = format.format(new Date(item.created_at));
@@ -65,7 +69,9 @@ if (inbox && list && inboxStatus && previous && next && filters) {
           });
           actions.append(action);
         }
-        entry.append(title, time, message, actions);
+        const metadata = document.createElement('div');
+        metadata.append(title, badge, time);
+        entry.append(metadata, message, actions);
         return entry;
       }));
       previous.hidden = page === 1;
@@ -78,7 +84,8 @@ if (inbox && list && inboxStatus && previous && next && filters) {
       previous.disabled = next.disabled = filters.disabled = false;
     }
   };
-  inbox.addEventListener('toggle', () => { if (inbox.open) void load(1); });
+  inbox.addEventListener('moderation:open', () => void load(1));
+  if (!inbox.hidden) void load(1);
   filters.addEventListener('change', () => void load(1));
   previous.addEventListener('click', () => void load(page - 1));
   next.addEventListener('click', () => void load(page + 1));

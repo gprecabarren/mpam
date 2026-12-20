@@ -1,6 +1,8 @@
 import type { Site } from '../lib/model';
+import { adminSections } from '../lib/admin-sections';
 import { themeIds, themes, type Theme } from '../lib/themes';
 import { buttonShapes, fontIds, fonts } from '../lib/site-options';
+import { normalizeSearch, searchEntries, type SearchEntry } from './admin-search';
 
 type Value = string | boolean | Data | Value[];
 type Data = { [key: string]: Value };
@@ -8,17 +10,6 @@ type Failure = { error?: string; fields?: { path: string; message: string }[] };
 type Input = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 const form = document.querySelector<HTMLFormElement>('#editor');
 
-const sections: { name: string; keys: (keyof Site)[]; seo?: boolean }[] = [
-  { name: 'Diseño y configuración', keys: ['theme', 'appearance', 'publicDesigns', 'colors', 'animation', 'brand', 'nav'] },
-  { name: 'Inicio', keys: ['home'] },
-  { name: 'Servicios', keys: ['servicesPage', 'services'] },
-  { name: 'Noticias', keys: ['newsPage', 'news'] },
-  { name: 'Categorías', keys: ['categories'] },
-  { name: 'Ubicación y redes', keys: ['location'] },
-  { name: 'Sobre mí', keys: ['about'] },
-  { name: 'Opiniones y sugerencias', keys: ['feedback', 'opinions'] },
-  { name: 'SEO', keys: ['seoSettings', 'privacySeo'], seo: true },
-];
 const labels: Record<string,string> = {
   theme: 'Diseño publicado', publicDesigns: 'Mostrar selector de diseño a visitantes',
   appearance: 'Tipografía, botones y accesos', font: 'Tipografía de todo el sitio', buttons: 'Forma de los botones',
@@ -62,7 +53,16 @@ const templates: Record<string, () => Data> = {
 };
 const arrayLimits: Record<string, number> = { services: 30, news: 100, categories: 40, experience: 25, values: 25, links: 20, schedule: 14 };
 const multiline = new Set(['intro','summary','content','footer','sectionIntro','text','scheduleNote','empty','description']);
-const normalizeSearch = (value: string) => value.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es-CL');
+const fieldKeywords: Record<string,string> = {
+  'appearance.font': 'fuente fuentes letras letra arial tipografía',
+  'appearance.buttons': 'esquinas borde forma redondas cuadradas redondeado',
+  'appearance.floatingWhatsapp': 'whatsapp flotante globo activar desactivar',
+  'location.schedule': 'tabla horario horarios días horas atención',
+  'location.linkedin': 'linkedin link red social', 'location.nexo':'nexo abogados red abogado perfil',
+  'about.image': 'foto retrato fotografía perfil sobre mi',
+  'home.image': 'foto portada hero inicio imagen',
+  'feedback.enabled': 'activar desactivar ocultar opiniones comentarios formulario',
+};
 const isSeo = (path: string[]) => path.includes('seo') || ['seoSettings','privacySeo'].includes(path[0]);
 
 function make<K extends keyof HTMLElementTagNameMap>(tag: K, copy?: string) {
@@ -90,19 +90,34 @@ async function init(form: HTMLFormElement) {
   const status = document.querySelector<HTMLParagraphElement>('#editor-status')!;
   const errors = document.querySelector<HTMLUListElement>('#editor-errors')!;
   const save = document.querySelector<HTMLButtonElement>('#save-site')!;
+  const title = document.querySelector<HTMLHeadingElement>('#workspace-title')!;
+  const description = document.querySelector<HTMLParagraphElement>('#workspace-description')!;
+  const overview = document.querySelector<HTMLElement>('#workspace-overview')!;
+  const inbox = document.querySelector<HTMLElement>('[data-inbox]')!;
+  const menu = document.querySelector<HTMLButtonElement>('[data-workspace-menu]')!;
   const search = document.querySelector<HTMLInputElement>('#editor-search')!;
+  const searchPanel = search.closest('.workspace-search')!;
+  const searchPopup = searchPanel.querySelector<HTMLElement>('[data-search-popup]')!;
   const searchResults = document.querySelector<HTMLUListElement>('#editor-results')!;
+  const searchEmpty = searchPopup.querySelector<HTMLElement>('[data-search-empty]')!;
+  const searchStatus = document.querySelector<HTMLElement>('#editor-search-status')!;
+  const sectionLinks = document.querySelectorAll<HTMLAnchorElement>('[data-section-link]');
   let site: Data;
   let revision: number;
-  let active = 0;
+  let active = adminSections[0];
+  let matches: SearchEntry[] = [];
+  let highlighted = -1;
   let dirty = false;
   let saving = false;
   let uploads = 0;
   const errorPaths = new Set<string>();
 
-  function setStatus(message: string) { status.textContent = message; }
-  function updateSave() { save.disabled = !dirty || saving || uploads > 0; }
-  function edited() { dirty = true; updateSave(); setStatus('Cambios sin guardar.'); }
+  function setStatus(message: string, state = '') { status.textContent = message; status.dataset.state = state; }
+  function updateSave() {
+    save.disabled = !dirty || saving || uploads > 0;
+    save.hidden = !active.keys.length && !dirty;
+  }
+  function edited() { dirty = true; updateSave(); setStatus('Cambios sin guardar.','dirty'); }
 
   function field(value: Value, path: string[], assign: (value: Value) => void): HTMLElement {
     const key = path.at(-1)!;
@@ -110,21 +125,33 @@ async function init(form: HTMLFormElement) {
     const fullPath = path.join('.');
     if (Array.isArray(value)) {
       const list = make('fieldset');
+      list.id = 'editor-' + fullPath.replaceAll('.','-');
       list.append(make('legend', label));
       for (const [index, item] of value.entries()) {
         const itemPath = [...path,String(index)];
         const block = make('details');
+        block.id = 'editor-' + itemPath.join('-');
         const title = isRecord(item) && (item.title || item.label || item.day);
         block.open = !title || errorPaths.has(fullPath) ||
           [...errorPaths].some((issue) => issue.startsWith(itemPath.join('.') + '.'));
-        block.append(make('summary', typeof title === 'string' ? title : 'Elemento ' + (index + 1)));
+        const summary = make('summary');
+        const summaryText = make('span',typeof title === 'string' ? title : 'Elemento ' + (index + 1));
+        summary.append(summaryText);
+        let state: HTMLSpanElement | undefined;
+        if (isRecord(item) && key === 'news') {
+          state = make('span',item.published ? 'Publicada' : 'Borrador');
+          state.className = 'editor-entry-state';
+          state.dataset.published = String(item.published);
+          summary.append(state);
+        }
+        block.append(summary);
         const controls = make('div');
         controls.className = 'item-controls';
         const move = (step: number) => {
           const reordered = [...value];
           [reordered[index],reordered[index + step]] = [reordered[index + step],reordered[index]];
           assign(reordered);
-          render();
+          renderFields();
         };
         const up = button('Subir', () => move(-1));
         const down = button('Bajar', () => move(1));
@@ -136,25 +163,38 @@ async function init(form: HTMLFormElement) {
             for (const article of site.news) if (isRecord(article) && article.categoryId === item.id) article.categoryId = '';
           }
           assign(value.filter((_, position) => position !== index));
-          render();
+          renderFields();
         }));
         block.append(controls,field(item,itemPath,(next) => {
           value[index] = next;
+          if (isRecord(next)) {
+            summaryText.textContent = String(next.title || next.label || next.day || 'Elemento ' + (index + 1));
+            if (state) {
+              state.textContent = next.published ? 'Publicada' : 'Borrador';
+              state.dataset.published = String(next.published);
+            }
+          }
           assign(value);
         }));
         list.append(block);
       }
       if (Object.hasOwn(templates,key) && value.length < arrayLimits[key]) {
         const addLabel = ({ categories: 'Añadir categoría', news: 'Añadir publicación', links: 'Añadir enlace', schedule: 'Añadir horario' } as Record<string,string>)[key] || 'Añadir elemento';
-        list.append(button(addLabel, () => { assign([...value,templates[key]()]); render(); }));
+        list.append(button(addLabel, () => {
+          assign([...value,templates[key]()]);
+          focusPath([...path,String(value.length)]);
+        }));
       }
       return list;
     }
     if (isRecord(value)) {
       const box = make(/^\d+$/.test(key) ? 'div' : 'fieldset');
-      if (box.tagName === 'FIELDSET') box.append(make('legend',label));
+      if (box.tagName === 'FIELDSET') {
+        box.id = 'editor-' + path.join('-');
+        box.append(make('legend',label));
+      }
       for (const [child, current] of Object.entries(value)) {
-        if (child === 'id' && path[0] === 'categories') continue;
+        if ((child === 'id' && path[0] === 'categories') || child === 'seo') continue;
         box.append(field(current,[...path,child],(next) => { value[child] = next; assign(value); }));
       }
       return box;
@@ -301,73 +341,145 @@ async function init(form: HTMLFormElement) {
   }
 
   function focusPath(path: string[]) {
-    const tab = isSeo(path) ? sections.findIndex((section) => section.seo) : sections.findIndex(({keys}) => keys.includes(path[0] as keyof Site));
-    if (tab < 0) return;
-    active = tab;
-    render();
+    const targetSection = isSeo(path) ? 'seo' : adminSections.find(({keys}) => keys.includes(path[0] as keyof Site))?.id;
+    if (!targetSection) return;
+    navigate(targetSection);
     const target = document.getElementById('editor-' + path.join('-'));
-    for (let parent = target?.parentElement; parent && parent !== fields; parent = parent.parentElement) {
+    for (let parent = target; parent && parent !== fields; parent = parent.parentElement) {
       if (parent instanceof HTMLDetailsElement) parent.open = true;
     }
-    (target ?? fields.querySelector<HTMLElement>('input,textarea,select,button'))?.focus();
+    const control = target?.matches('input,textarea,select') ? target
+      : target?.querySelector<HTMLElement>('summary,input,textarea,select,button');
+    (control ?? title).focus({preventScroll:true});
+    (target ?? title).scrollIntoView({block:'center'});
   }
 
+  function getSearchEntries() {
+    const entries: SearchEntry[] = adminSections.map(({title,description,keywords,id}) => ({
+      title, trail: 'Sección', keywords, text: description, kind: 'section', href: id,
+    }));
+    if (!site) return entries;
+    function visit(value: Value, path: string[], trail: string[]) {
+      const label = trail.at(-1)!;
+      if (Array.isArray(value)) {
+        entries.push({title:label,trail:trail.slice(0,-1).join(' › '),keywords:fieldKeywords[path.join('.')],path,kind:'field'});
+        value.forEach((item,index) => {
+          const childPath = [...path,String(index)];
+          const name = isRecord(item) && String(item.title || item.label || item.day || '');
+          if (name) entries.push({title:name,trail:trail.join(' › '),text:isRecord(item) ? String(item.summary || item.description || '') : '',path:childPath,kind:'item'});
+          visit(item,childPath,[...trail,name || 'Elemento ' + (index + 1)]);
+        });
+        return;
+      }
+      if (isRecord(value)) {
+        for (const [key,item] of Object.entries(value)) {
+          if (key === 'id' || key === 'href') continue;
+          const childPath = [...path,key];
+          visit(item,childPath,[...trail,labelFor(childPath)]);
+        }
+        return;
+      }
+      const name = isSeo(path) && path.at(-1) === 'description' ? 'Descripción para buscadores' : label;
+      const location = (isSeo(path) && path.includes('seo') ? ['SEO',...trail.slice(0,-2)] : trail.slice(0,-1)).join(' › ');
+      entries.push({title:name,trail:location,keywords:fieldKeywords[path.join('.')],text:typeof value === 'string' ? value.slice(0,300) : '',path,kind:'field'});
+    }
+    for (const section of adminSections) {
+      for (const key of section.keys) visit(site[key],[key],[section.title,labelFor([key])]);
+    }
+    return entries;
+  }
+  function closeSearch(clear = false) {
+    searchPopup.hidden = true;
+    search.setAttribute('aria-expanded','false');
+    search.removeAttribute('aria-activedescendant');
+    if (clear) search.value = '';
+  }
+  function highlight(index: number) {
+    if (!matches.length) return;
+    highlighted = (index + matches.length) % matches.length;
+    for (const [position,option] of Array.from(searchResults.children).entries()) {
+      option.setAttribute('aria-selected',String(position === highlighted));
+    }
+    const option = searchResults.children[highlighted];
+    search.setAttribute('aria-activedescendant',option.id);
+    option.scrollIntoView({block:'nearest'});
+  }
+  function choose(result: SearchEntry) {
+    if (saving) return;
+    closeSearch(true);
+    if (result.path) focusPath(result.path);
+    else if (result.href) navigate(result.href,true);
+  }
   function renderSearch() {
-    const words = normalizeSearch(search.value.trim()).split(/\s+/).filter(Boolean);
-    searchResults.replaceChildren();
-    searchResults.hidden = !words.length || !site;
-    if (searchResults.hidden) return;
-    const results: { text: string; path: string[]; rank: number }[] = [];
-    const visit = (value: Value, path: string[], trail: string[]) => {
-      const last = trail.at(-1) || '';
-      const name = trail.join(' › ');
-      const haystack = normalizeSearch(name + ' ' + path.join(' ') + (typeof value === 'string' ? ' ' + value.slice(0,160) : ''));
-      if (!Array.isArray(value) && !isRecord(value) && words.every((word) => haystack.includes(word))) {
-        results.push({text:name, path, rank: words.every((word) => normalizeSearch(last).includes(word)) ? 0 : 1});
-      }
-      if (Array.isArray(value)) value.forEach((item,index) => visit(item,[...path,String(index)],[...trail, isRecord(item) ? String(item.title || item.label || item.day || index + 1) : String(index + 1)]));
-      if (isRecord(value)) for (const [child,item] of Object.entries(value)) {
-        if (child === 'id' || child === 'href') continue;
-        const next = [...path,child];
-        visit(item,next,[...trail,labelFor(next)]);
-      }
-    };
-    for (const section of sections) {
-      for (const key of section.keys) visit(site[key],[key],[section.name,labelFor([key])]);
+    const query = search.value.trim();
+    if (!normalizeSearch(query)) {
+      closeSearch();
+      searchStatus.textContent = '';
+      return;
     }
-    for (const result of results.sort((a,b) => a.rank-b.rank).slice(0,10)) {
-      const item = make('li');
-      item.append(button(result.text, () => {
-        search.value = '';
-        renderSearch();
-        focusPath(result.path);
-      }));
-      searchResults.append(item);
-    }
-    if (words.every((word) => normalizeSearch('Opiniones sugerencias moderación pendientes aprobar rechazo bandeja').includes(word))) {
-      const item = make('li');
-      item.append(button('Opiniones › Bandeja de moderación', () => {
-        const inbox = document.querySelector<HTMLDetailsElement>('[data-inbox]');
-        if (inbox) { inbox.open = true; inbox.querySelector('summary')?.focus(); }
-      }));
-      searchResults.prepend(item);
-    }
-    if (!searchResults.children.length) searchResults.append(make('li','Sin resultados. Prueba con el nombre de un campo.'));
+    matches = searchEntries(getSearchEntries(),query);
+    searchPopup.hidden = false;
+    searchEmpty.hidden = matches.length > 0;
+    searchResults.hidden = matches.length === 0;
+    search.setAttribute('aria-expanded','true');
+    search.removeAttribute('aria-activedescendant');
+    highlighted = -1;
+    searchResults.replaceChildren(...matches.map((result,index) => {
+      const option = make('li');
+      option.id = 'editor-result-' + index;
+      option.setAttribute('role','option');
+      option.setAttribute('aria-selected','false');
+      option.append(make('strong',result.title),make('span',result.trail));
+      option.addEventListener('click',() => choose(result));
+      return option;
+    }));
+    searchStatus.textContent = matches.length === 1 ? '1 resultado' : matches.length ? matches.length + ' resultados' : 'Sin resultados.';
   }
   search.addEventListener('input',renderSearch);
+  search.addEventListener('focus',renderSearch);
+  search.addEventListener('keydown',(event) => {
+    if (event.key === 'Escape') { closeSearch(true); return; }
+    if (!['ArrowDown','ArrowUp','Enter'].includes(event.key)) return;
+    if (searchPopup.hidden) renderSearch();
+    if (!matches.length || searchPopup.hidden) return;
+    event.preventDefault();
+    if (event.key === 'Enter') choose(matches[Math.max(0,highlighted)]);
+    else highlight(highlighted < 0 && event.key === 'ArrowUp' ? matches.length - 1 : highlighted + (event.key === 'ArrowUp' ? -1 : 1));
+  });
+  search.addEventListener('focusout',(event) => {
+    if (event.relatedTarget && !searchPanel.contains(event.relatedTarget as Node)) closeSearch();
+  });
+  document.addEventListener('pointerdown',(event) => {
+    if (!searchPanel.contains(event.target as Node)) closeSearch();
+  });
+  document.addEventListener('keydown',(event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      search.focus();
+      search.select();
+    } else if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+      menu.setAttribute('aria-expanded','false');
+      menu.focus();
+    }
+  });
+  menu.addEventListener('click',() => {
+    menu.setAttribute('aria-expanded',String(menu.getAttribute('aria-expanded') !== 'true'));
+  });
 
-  function render(focusTab = false) {
-    sectionMenu.replaceChildren(...sections.map(({name},index) => {
-      const tab = button(name, () => { active = index; render(true); });
-      tab.setAttribute('aria-pressed',String(index === active));
-      return tab;
-    }));
-    if (focusTab) sectionMenu.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
-    fields.replaceChildren(...sections[active].keys.map((key) => field(site[key],[key],(value) => {
+  function setMetric(name: string, value: string | number) {
+    const metric = overview.querySelector<HTMLElement>('[data-admin-metric="' + name + '"]');
+    if (metric) metric.textContent = String(value);
+  }
+  function renderFields() {
+    if (!site) return;
+    setMetric('services',(site.services as Data[]).length);
+    setMetric('news',(site.news as Data[]).filter((entry) => entry.published).length);
+    setMetric('theme',themes[site.theme as Theme].name);
+    fields.replaceChildren(...active.keys.map((key) => field(site[key],[key],(value) => {
       site[key] = value;
       edited();
     })));
-    if (sections[active].seo) {
+    if (active.id === 'seo') {
       const renderSeo = (entry: Data, path: string[], title: string) => {
         const box = make('details');
         box.append(make('summary',title),field(entry.seo,[...path,'seo'],(value) => { entry.seo = value; edited(); }));
@@ -380,8 +492,42 @@ async function init(form: HTMLFormElement) {
         (site[key] as Data[]).forEach((item,index) => renderSeo(item,[key,String(index)],labelFor([key]) + ' · ' + (item.title || item.slug)));
       }
     }
-    renderSearch();
   }
+
+  function navigate(id: string, moveFocus = false, updateAddress = true) {
+    const next = adminSections.find((section) => section.id === id) ?? adminSections[0];
+    const openModeration = next.id === 'moderacion' && inbox.hidden;
+    active = next;
+    title.textContent = active.title;
+    description.textContent = active.description;
+    overview.hidden = active.id !== 'resumen';
+    inbox.hidden = active.id !== 'moderacion';
+    form.hidden = !active.keys.length;
+    for (const link of sectionMenu.querySelectorAll<HTMLAnchorElement>('[data-section-link]')) {
+      if (link.dataset.sectionLink === active.id) link.setAttribute('aria-current','page');
+      else link.removeAttribute('aria-current');
+    }
+    menu.setAttribute('aria-expanded','false');
+    if (updateAddress && location.hash !== '#' + active.id) history.pushState(null,'','#' + active.id);
+    updateSave();
+    renderFields();
+    if (openModeration) inbox.dispatchEvent(new Event('moderation:open'));
+    if (moveFocus) {
+      title.focus({preventScroll:true});
+      window.scrollTo({top:0});
+    }
+  }
+  for (const link of sectionLinks) link.addEventListener('click',(event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    navigate(link.dataset.sectionLink!,true);
+  });
+  const syncAddress = () => {
+    const destination = location.hash.slice(1);
+    if (!destination || adminSections.some((section) => section.id === destination)) navigate(destination,false,false);
+  };
+  window.addEventListener('hashchange',syncAddress);
+  syncAddress();
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -394,6 +540,8 @@ async function init(form: HTMLFormElement) {
     errorPaths.clear();
     fields.inert = true;
     sectionMenu.inert = true;
+    search.disabled = true;
+    closeSearch();
     try {
       const response = await fetch('/api/admin/content/', {
         method: 'PUT',
@@ -406,28 +554,25 @@ async function init(form: HTMLFormElement) {
           errorPaths.add(issue.path);
           const item = make('li');
           const path = issue.path.split('.');
-          item.append(button(path.map((_,i) => labelFor(path.slice(0,i + 1))).join(' › '), () => {
-            const tab = sections.findIndex(({keys}) => keys.includes(path[0] as keyof Site));
-            if (tab < 0) return;
-            active = tab;
-            render();
-            document.getElementById('editor-' + path.join('-'))?.focus();
-          }),document.createTextNode(' · ' + issue.message));
+          item.append(button(path.map((_,i) => labelFor(path.slice(0,i + 1))).join(' › '), () => focusPath(path)),
+            document.createTextNode(' · ' + issue.message));
           errors.append(item);
         }
         errors.hidden = !errors.children.length;
-        if (!errors.hidden) render();
+        if (!errors.hidden) renderFields();
         throw new Error(result.error);
       }
       revision = result.revision;
       dirty = false;
       setStatus('Cambios publicados.');
+      renderFields();
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'No se pudieron guardar los cambios.');
+      setStatus(error instanceof Error ? error.message : 'No se pudieron guardar los cambios.','error');
     } finally {
       saving = false;
       fields.inert = false;
       sectionMenu.inert = false;
+      search.disabled = false;
       updateSave();
     }
   });
@@ -440,10 +585,11 @@ async function init(form: HTMLFormElement) {
     if (!response.ok) throw new Error(result.error);
     site = result.site;
     revision = result.revision;
-    render();
+    renderFields();
+    if (!searchPopup.hidden) renderSearch();
     setStatus('Contenido publicado.');
   } catch (error) {
-    setStatus(error instanceof Error ? error.message : 'No se pudo cargar el contenido.');
+    setStatus(error instanceof Error ? error.message : 'No se pudo cargar el contenido.','error');
   }
 }
 

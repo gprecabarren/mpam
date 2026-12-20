@@ -1,0 +1,35 @@
+import type { Site } from './model';
+
+type Section = {
+  id: string;
+  title: string;
+  description: string;
+  icon: string;
+  keywords: string;
+  keys: (keyof Site)[];
+};
+
+export const adminGroups: { label: string; sections: Section[] }[] = [
+  { label: 'General', sections: [
+    { id: 'resumen', title: 'Vista general', description: 'Revisa el estado del sitio y accede a las tareas habituales.', icon: 'M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z', keywords: 'portada del panel actividad resumen tablero dashboard', keys: [] },
+  ] },
+  { label: 'Contenido', sections: [
+    { id: 'inicio', title: 'Inicio', description: 'Edita la portada, sus imágenes y los accesos principales.', icon: 'm3 10 9-7 9 7v10H3z M9 20v-7h6v7', keywords: 'portada hero principal foto de inicio', keys: ['home'] },
+    { id: 'servicios', title: 'Servicios', description: 'Organiza las áreas de asesoría y actualiza sus páginas.', icon: 'M3 8h18v12H3zm5 0V4h8v4M3 13h18m-11 0v2h4v-2', keywords: 'asesoría áreas prácticas', keys: ['servicesPage','services'] },
+    { id: 'noticias', title: 'Noticias', description: 'Edita artículos, imágenes, enlaces y estados de publicación.', icon: 'M5 3h14v18H5z M8 7h8m-8 4h8m-8 4h8m-8 3h5', keywords: 'artículos publicaciones blog redactar', keys: ['news','newsPage'] },
+    { id: 'categorias', title: 'Categorías', description: 'Ordena las categorías que se usan para filtrar publicaciones.', icon: 'M3 4h8l10 10-7 7L3 11z M7 8h.01', keywords: 'clasificación filtro etiquetas noticias', keys: ['categories'] },
+    { id: 'sobre-mi', title: 'Sobre mí', description: 'Actualiza tu presentación, retrato y trayectoria profesional.', icon: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m12-14a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z', keywords: 'perfil biografía currículum foto retrato experiencia', keys: ['about'] },
+    { id: 'ubicacion', title: 'Ubicación y contacto', description: 'Configura la atención, la tabla de horarios y los enlaces de contacto.', icon: 'M19 10c0 5-7 10-7 10s-7-5-7-10a7 7 0 1 1 14 0Zm-5 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z', keywords: 'horarios atención mapa correo redes sociales whatsapp linkedin nexo', keys: ['location'] },
+  ] },
+  { label: 'Opiniones', sections: [
+    { id: 'moderacion', title: 'Moderación', description: 'Revisa, aprueba o retira opiniones y sugerencias.', icon: 'M20 16H8l-4 4V4h16zm-11-6 2 2 4-4', keywords: 'bandeja comentarios pendientes aprobados publicados rechazados sugerencias opiniones aprobar moderar', keys: [] },
+    { id: 'pagina-opiniones', title: 'Página de opiniones', description: 'Edita los textos y la visibilidad de la sección pública.', icon: 'M20 16H8l-4 4V4h16zm-12-7h8m-8 3h5', keywords: 'formulario comentarios sugerencias opiniones página pública activar desactivar', keys: ['feedback','opinions'] },
+  ] },
+  { label: 'Configuración', sections: [
+    { id: 'apariencia', title: 'Apariencia', description: 'Configura el tema, la tipografía, los colores y las animaciones.', icon: 'M12 3a9 9 0 1 0 0 18h1a1.5 1.5 0 0 0 1-2.6 1.5 1.5 0 0 1 1-2.6h2a4 4 0 0 0 4-4 9 9 0 0 0-9-8.8ZM7 11h.01M9 7h.01M14 7h.01m3 4h.01', keywords: 'diseño tema fuentes letras colores botones bordes movimiento', keys: ['theme','appearance','colors','animation','publicDesigns'] },
+    { id: 'identidad', title: 'Identidad y menú', description: 'Edita el logotipo, la marca y la navegación del sitio.', icon: 'M4 5h16M4 12h16M4 19h16', keywords: 'marca logo monograma navegación encabezado pie de página menú', keys: ['brand','nav'] },
+    { id: 'seo', title: 'SEO', description: 'Gestiona los títulos, descripciones e imágenes para buscadores y redes sociales.', icon: 'M4 5h16v14H4z M7 15l4-4 3 2 3-5', keywords: 'google palabras clave meta indexar posicionamiento buscadores seo', keys: ['seoSettings','privacySeo'] },
+  ] },
+];
+
+export const adminSections = adminGroups.flatMap(({ sections }) => sections);

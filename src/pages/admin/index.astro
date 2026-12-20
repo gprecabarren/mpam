@@ -1,7 +1,9 @@
 ---
 import { authConfigured, denyCache, editor } from '../../lib/auth';
 import { emailAuthConfigured } from '../../lib/email-auth';
+import { adminGroups } from '../../lib/admin-sections';
 import '../../styles/admin.css';
+import '../../styles/admin-workspace.css';
 
 denyCache(Astro);
 const email = await editor(Astro);
@@ -24,40 +26,90 @@ const emailSent = Astro.url.searchParams.get('correo') === 'enviado';
     <title>Panel de edición | MPAM</title>
   </head>
   <body>
-    {email && <header class="bar">
-      <div><strong>MPAM</strong><a href="/">Ver sitio</a></div>
-      {email && <form method="post" action="/api/auth/logout/"><span>{email}</span><button type="submit">Cerrar sesión</button></form>}
-    </header>}
     {email ? (
-      <main>
-        <div class="intro"><h1>Panel de edición</h1><p>Los cambios se publican al guardar.</p></div>
-        <details class="feedback-inbox" data-inbox>
-          <summary>Opiniones y sugerencias recibidas</summary>
-          <label class="inbox-filter">Estado
-            <select data-inbox-filter><option value="pending">Pendientes</option><option value="approved">Publicados</option><option value="rejected">Rechazados</option><option value="">Todos</option></select>
-          </label>
-          <p role="status" data-inbox-status></p>
-          <ol data-inbox-items></ol>
-          <div class="inbox-controls">
-            <button type="button" data-inbox-previous hidden>Más recientes</button>
-            <button type="button" data-inbox-next hidden>Anteriores</button>
+      <div class="workspace">
+        <a class="workspace-skip" href="#workspace-main">Saltar al contenido</a>
+        <aside class="workspace-sidebar" aria-label="Administración de MPAM">
+          <div class="workspace-brand">
+            <a href="#resumen" data-section-link="resumen">
+              <img src="/images/monograma.svg" width="37" height="37" alt="" />
+              <span><strong>MPAM</strong><small>Panel de edición</small></span>
+            </a>
+            <button class="workspace-menu" type="button" data-workspace-menu aria-controls="workspace-navigation" aria-expanded="false">Secciones <span aria-hidden="true">⌄</span></button>
           </div>
-        </details>
-        <div class="field editor-search">
-          <label for="editor-search">Buscar en el panel</label>
-          <input id="editor-search" type="search" placeholder="Por ejemplo, tipografía, horarios o SEO" autocomplete="off" aria-controls="editor-results" />
-          <ul id="editor-results" hidden></ul>
+          <div class="workspace-navigation" id="workspace-navigation">
+            <nav id="sections" aria-label="Secciones del editor">
+              {adminGroups.map(({label,sections}) => <div class="workspace-nav-group">
+                <p>{label}</p>
+                {sections.map(({id,title,icon}) => <a href={'#' + id} data-section-link={id} aria-current={id === 'resumen' ? 'page' : undefined}>
+                  <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={icon} /></svg>
+                  {title}
+                </a>)}
+              </div>)}
+            </nav>
+            <div class="workspace-account">
+              <a href="/" target="_blank" rel="noopener">Ver sitio público <span aria-hidden="true">↗</span></a>
+              <span>{email}</span>
+              <form method="post" action="/api/auth/logout/"><button type="submit">Cerrar sesión</button></form>
+            </div>
+          </div>
+        </aside>
+        <div class="workspace-area">
+          <div class="workspace-top">
+            <div class="workspace-search">
+              <label class="workspace-sr" for="editor-search">Buscar en el panel</label>
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 4 4" /></svg>
+              <input id="editor-search" type="search" role="combobox" placeholder="Buscar en el panel" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-controls="editor-results" aria-describedby="editor-search-status" />
+              <kbd aria-hidden="true">Ctrl K</kbd>
+              <div class="workspace-results" data-search-popup hidden>
+                <ul id="editor-results" role="listbox" aria-label="Resultados de búsqueda"></ul>
+                <p data-search-empty hidden>Sin resultados. Prueba con una sección, un campo o el título de una publicación.</p>
+              </div>
+              <span id="editor-search-status" class="workspace-sr" role="status"></span>
+            </div>
+            <button class="primary workspace-save" id="save-site" form="editor" type="submit" disabled hidden>Guardar y publicar</button>
+          </div>
+          <main class="workspace-main" id="workspace-main" tabindex="-1">
+            <header class="workspace-heading">
+              <h1 id="workspace-title" tabindex="-1">Vista general</h1>
+              <p id="workspace-description">Revisa el estado del sitio y accede a las tareas habituales.</p>
+            </header>
+            <p id="editor-status" class="workspace-status" role="status">Cargando contenido…</p>
+            <ul id="editor-errors" hidden></ul>
+            <section id="workspace-overview" aria-labelledby="workspace-title">
+              <div class="workspace-overview-banner">
+                <div><h2>Administra tu sitio web</h2><p>Actualiza contenido, revisa las opiniones y publica tus cambios desde este panel.</p></div>
+                <a href="/noticias/" target="_blank" rel="noopener">Ver publicaciones <span aria-hidden="true">↗</span></a>
+              </div>
+              <div class="workspace-overview-stats">
+                <a href="#servicios" data-section-link="servicios"><span>Servicios</span><strong data-admin-metric="services">—</strong></a>
+                <a href="#noticias" data-section-link="noticias"><span>Noticias publicadas</span><strong data-admin-metric="news">—</strong></a>
+                <a href="#apariencia" data-section-link="apariencia"><span>Diseño publicado</span><strong data-admin-metric="theme">—</strong></a>
+              </div>
+              <section class="workspace-shortcuts" aria-labelledby="workspace-shortcuts-title">
+                <h2 id="workspace-shortcuts-title">Tareas frecuentes</h2>
+                <a href="#noticias" data-section-link="noticias">Editar noticias <span aria-hidden="true">→</span></a>
+                <a href="#moderacion" data-section-link="moderacion">Revisar opiniones <span aria-hidden="true">→</span></a>
+                <a href="#seo" data-section-link="seo">Configurar SEO <span aria-hidden="true">→</span></a>
+              </section>
+            </section>
+            <section class="feedback-inbox" data-inbox aria-labelledby="workspace-title" hidden>
+              <label class="inbox-filter">Filtrar por estado
+                <select data-inbox-filter><option value="pending">Pendientes</option><option value="approved">Publicados</option><option value="rejected">Rechazados</option><option value="">Todos</option></select>
+              </label>
+              <p role="status" data-inbox-status></p>
+              <ol data-inbox-items></ol>
+              <div class="inbox-controls">
+                <button type="button" data-inbox-previous hidden>Más recientes</button>
+                <button type="button" data-inbox-next hidden>Anteriores</button>
+              </div>
+            </section>
+            <form id="editor" hidden>
+              <div id="editor-fields" aria-label="Campos editables"></div>
+            </form>
+          </main>
         </div>
-        <nav id="sections" aria-label="Secciones del editor"></nav>
-        <form id="editor">
-          <div class="toolbar">
-            <p id="editor-status" role="status">Cargando contenido…</p>
-            <button class="primary" id="save-site" type="submit" disabled>Guardar y publicar</button>
-          </div>
-          <ul id="editor-errors" hidden></ul>
-          <div id="editor-fields" aria-label="Campos editables"></div>
-        </form>
-      </main>
+      </div>
     ) : (
       <main class="access">
         <a class="access-brand" href="/"><img src="/images/monograma.svg" width="34" height="34" alt="" /> María Paz Aliaga</a>
