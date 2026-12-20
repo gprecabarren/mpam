@@ -7,18 +7,28 @@ const {site}=await loadContent(Astro.url);
 const {location}=site;
 ---
 <Public site={site} {...location.seo}>
-  <PublicHeader kicker="Ubicación" title={location.title} intro={location.intro} />
-  <section class="wrap section profile">
-    <div><h2>Atención</h2>
-      {location.locality && <p>{location.locality}</p>}
-      {location.address && <p>{location.address}</p>}
-      {location.hours && <p>{location.hours}</p>}
-      {location.maps && <a class="text-link" href={location.maps}>Ver en el mapa</a>}
+  <PublicHeader kicker={location.kicker} title={location.title} intro={location.intro} />
+  <section class="wrap section location-grid" data-location-layout={location.layout}>
+    <div class="location-panel" data-reveal>
+      <h2>{location.scheduleTitle}</h2>
+      {location.scheduleNote && <p>{location.scheduleNote}</p>}
+      {location.schedule.length > 0 && <table aria-label={location.scheduleTitle}>
+        <thead><tr><th scope="col">{location.dayLabel}</th><th scope="col">{location.timeLabel}</th><th scope="col">{location.noteLabel}</th></tr></thead>
+        <tbody>{location.schedule.map((row) => <tr><th scope="row">{row.day}</th><td>{row.time}</td><td>{row.note}</td></tr>)}</tbody>
+      </table>}
+      {location.hours && <p class="location-detail">{location.hours}</p>}
     </div>
-    <aside><h2>Canales de contacto</h2>
+    <aside class="location-panel location-contact" data-reveal>
+      <h2>{location.contactTitle}</h2>
+      {(location.locality || location.address) && <address>
+        {location.locality && <strong>{location.locality}</strong>}
+        {location.address && <span>{location.address}</span>}
+      </address>}
       {location.email && <p><a href={'mailto:'+location.email}>{location.email}</a></p>}
       {location.phone && <p><a href={'tel:'+location.phone.replace(/[^+\d]/g,'')}>{location.phone}</a></p>}
       <SocialLinks location={location} framed />
+      {location.maps && <p><a class="text-link" href={location.maps}>{location.mapLabel}</a></p>}
+      {location.image && <img src={location.image} alt={location.imageAlt} width="720" height="440" loading="lazy" />}
     </aside>
   </section>
 </Public>

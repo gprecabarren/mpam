@@ -5,12 +5,23 @@ import PublicCards from '../../components/PublicCards.astro';
 import { loadContent } from '../../lib/content';
 const {site}=await loadContent(Astro.url);
 const document=site.newsPage;
-const news=site.news.filter((item)=>item.published);
+const requested = Astro.url.searchParams.get('categoria');
+const category = site.categories.find(({ slug }) => slug === requested);
+const uncategorized = requested === 'sin-categoria';
+const all = site.news.filter((item) => item.published).toSorted((a,b) => b.date.localeCompare(a.date));
+const news = all.filter((item) => category ? item.categoryId === category.id : !uncategorized || !item.categoryId);
+const current = category?.slug || (uncategorized ? 'sin-categoria' : '');
 ---
-<Public site={site} {...document.seo}>
+<Public site={site} {...document.seo} noIndex={!!current || document.seo.noIndex}>
   <PublicHeader kicker="Noticias" title={document.title} intro={document.intro} />
   <section class="section wrap" aria-label="Publicaciones">
-    {news.length ? <PublicCards items={news} kind="noticias" /> : <p>Aún no hay publicaciones.</p>}
+    <nav class="news-filters" aria-label="Filtrar publicaciones por categoría">
+      <a href="/noticias/" aria-current={!current ? 'page' : undefined}>Todas</a>
+      {site.categories.map((item) => <a href={'/noticias/?categoria=' + item.slug} aria-current={current === item.slug ? 'page' : undefined}>{item.title}</a>)}
+      {(uncategorized || all.some((item) => !item.categoryId)) && <a href="/noticias/?categoria=sin-categoria" aria-current={uncategorized ? 'page' : undefined}>Sin categoría</a>}
+    </nav>
+    {category?.description && <p class="category-description">{category.description}</p>}
+    {news.length ? <PublicCards items={news} kind="noticias" categories={site.categories} /> : <p>Aún no hay publicaciones en esta categoría.</p>}
   </section>
 </Public>
 

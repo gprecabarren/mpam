@@ -1,0 +1,39 @@
+---
+import Public from '../layouts/Public.astro';
+import PublicHeader from '../components/PublicHeader.astro';
+import Feedback from '../components/Feedback.astro';
+import { loadContent } from '../lib/content';
+import { listFeedback } from '../lib/feedback';
+import { feedbackPath } from '../lib/model';
+const { site } = await loadContent(Astro.url);
+const page = Number(Astro.url.searchParams.get('pagina') || 1);
+const current = Number.isSafeInteger(page) && page > 0 && page <= 500 ? page : 1;
+let result: Awaited<ReturnType<typeof listFeedback>> = { items: [], hasNext: false };
+let unavailable = false;
+if (site.feedback.enabled) {
+  try { result = await listFeedback(Astro.url, current, 'approved'); }
+  catch { unavailable = true; }
+}
+const date = new Intl.DateTimeFormat('es-CL', {dateStyle:'long',timeZone:'America/Santiago'});
+const pageUrl = (number: number) => number === 1 ? feedbackPath : feedbackPath + '?pagina=' + number;
+---
+<Public site={site} {...site.opinions.seo} noIndex={!site.feedback.enabled || current !== 1 || site.opinions.seo.noIndex}>
+  <PublicHeader kicker={site.opinions.kicker} title={site.feedback.title} intro={site.feedback.intro} />
+  {site.feedback.enabled && <>
+    <section class="wrap section opinion-list">
+      <h2>{site.opinions.publicTitle}</h2>
+      {unavailable ? <p>Las opiniones no están disponibles en este momento.</p> : !result.items.length ? <p>{site.opinions.empty}</p> :
+        <ul>
+          {result.items.map((item) => <li data-reveal>
+            <div><strong>{item.author_name || 'Anónimo'}</strong><span>{item.category === 'opinion' ? 'Opinión' : 'Sugerencia'} · <time datetime={item.created_at}>{date.format(new Date(item.created_at))}</time></span></div>
+            <p>{item.message}</p>
+          </li>)}
+        </ul>}
+      {(current > 1 || result.hasNext) && <nav class="actions" aria-label="Páginas de opiniones">
+        {current > 1 && <a class="button secondary" href={pageUrl(current - 1)}>Anterior</a>}
+        {result.hasNext && current < 500 && <a class="button secondary" href={pageUrl(current + 1)}>Siguiente</a>}
+      </nav>}
+    </section>
+    <Feedback />
+  </>}
+</Public>

@@ -3,7 +3,6 @@ import Public from '../layouts/Public.astro';
 import PublicCards from '../components/PublicCards.astro';
 import ContactBand from '../components/ContactBand.astro';
 import SocialLinks from '../components/SocialLinks.astro';
-import Feedback from '../components/Feedback.astro';
 import { loadContent } from '../lib/content';
 import { officialOrigin } from '../lib/config';
 const {site}=await loadContent(Astro.url);
@@ -44,9 +43,12 @@ const person={'@context':'https://schema.org','@type':'Person',name:brand.name,j
   </div></section>
   {news.length > 0 && <section class="section wrap">
     <div class="section-head" data-reveal><h2>{home.newsTitle}</h2><a class="text-link" href="/noticias/">Todas las publicaciones</a></div>
-    <PublicCards items={news} kind="noticias" />
+    <PublicCards items={news} kind="noticias" categories={site.categories} />
   </section>}
-  {site.feedback.enabled && <Feedback feedback={site.feedback} />}
+  {site.feedback.enabled && <section class="wrap section public-opinions" id="opiniones" data-reveal>
+    <div><h2>{site.feedback.title}</h2><p>{site.feedback.intro}</p></div>
+    <a class="button secondary" href="/opiniones-sugerencias/">Ver opiniones y dejar un comentario</a>
+  </section>}
   <ContactBand site={site} />
 </Public>
 

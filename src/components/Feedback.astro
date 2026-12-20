@@ -1,22 +1,28 @@
 ---
-import type { Site } from '../lib/model';
-interface Props { feedback: Site['feedback'] }
-const { feedback } = Astro.props;
+import { captchaAction, captchaSiteKey } from '../lib/captcha';
+import { localEditor } from '../lib/config';
 const notices = new Map([
-  ['enviada', 'Gracias por enviar tu comentario.'],
-  ['invalida', 'Elige un tipo de comentario y escribe entre 10 y 1200 caracteres.'],
+  ['enviada', 'Gracias. Tu comentario quedó pendiente de revisión.'],
+  ['invalida', 'Completa tu nombre, el tipo de comentario y un mensaje de 10 a 1200 caracteres.'],
+  ['captcha', 'Completa la verificación de seguridad y vuelve a enviar el comentario.'],
   ['limite', 'Alcanzaste el límite de envíos. Vuelve a intentarlo más tarde.'],
   ['error', 'El comentario no se pudo guardar. Inténtalo nuevamente.'],
 ]);
 const status = Astro.url.searchParams.get('opinion');
+const key = captchaSiteKey(Astro.url);
+const enabled = !!key || localEditor(Astro.url);
 ---
-<section class="feedback-section" id="opiniones" aria-labelledby="feedback-title">
+<section class="feedback-section" id="enviar-opinion" aria-labelledby="feedback-title">
   <div class="wrap feedback-grid">
     <div>
-      <h2 id="feedback-title">{feedback.title}</h2>
-      <p>{feedback.intro}</p>
+      <h2 id="feedback-title">Enviar un comentario</h2>
+      <p>Las opiniones y sugerencias pasan por revisión antes de publicarse.</p>
     </div>
-    <form class="feedback-form" action="/api/feedback/" method="post" data-feedback-form>
+    {enabled ? <form class="feedback-form" action="/api/feedback/" method="post" data-feedback-form>
+      <div class="feedback-field">
+        <label for="feedback-name">Nombre que se mostrará si se publica</label>
+        <input id="feedback-name" name="author_name" autocomplete="name" minlength="2" maxlength="80" required />
+      </div>
       <div class="feedback-field">
         <label for="feedback-category">Tipo de comentario</label>
         <select id="feedback-category" name="category" required>
@@ -28,17 +34,20 @@ const status = Astro.url.searchParams.get('opinion');
       <div class="feedback-field">
         <label for="feedback-message">Tu comentario</label>
         <textarea id="feedback-message" name="message" rows="4" minlength="10" maxlength="1200" aria-describedby="feedback-note" required></textarea>
-        <p id="feedback-note">El comentario es privado. Evita incluir datos personales o antecedentes de tu caso.</p>
+        <p id="feedback-note">Evita incluir datos de terceros o antecedentes confidenciales de tu caso.</p>
       </div>
       <div hidden><label for="feedback-website">Sitio web</label><input id="feedback-website" name="website" autocomplete="off" tabindex="-1" /></div>
+      {key && <div class="g-recaptcha" data-sitekey={key} data-size="compact" data-action={captchaAction}></div>}
       <div class="feedback-action">
         <button class="button" type="submit">Enviar comentario</button>
         <p class="feedback-status" role="status" data-feedback-status data-result={status === 'enviada' ? 'success' : status ? 'error' : undefined}>{status && notices.get(status)}</p>
       </div>
-    </form>
+    </form> : <p>El formulario de opiniones no está disponible en este momento.</p>}
   </div>
 </section>
+{key && <script is:inline async defer src="https://www.google.com/recaptcha/enterprise.js?hl=es"></script>}
 <script>
+  const widget = window as Window & { grecaptcha?: { enterprise?: { reset(): void } } };
   const form = document.querySelector<HTMLFormElement>('[data-feedback-form]');
   const status = form?.querySelector<HTMLElement>('[data-feedback-status]');
   const submit = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
@@ -62,6 +71,7 @@ const status = Astro.url.searchParams.get('opinion');
         status.dataset.result = 'error';
       } finally {
         submit.disabled = false;
+        try { widget.grecaptcha?.enterprise?.reset(); } catch { /* The widget may still be loading. */ }
       }
     });
   }

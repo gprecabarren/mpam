@@ -2,35 +2,39 @@
 import type { Site } from '../lib/model';
 import { officialOrigin, setting } from '../lib/config';
 import { themeIds } from '../lib/themes';
+import { fonts } from '../lib/site-options';
+import { feedbackPath } from '../lib/model';
 import SocialLinks from '../components/SocialLinks.astro';
 import SocialIcon from '../components/SocialIcon.astro';
 import DesignPicker from '../components/DesignPicker.astro';
 import Measurement from '../components/Measurement.astro';
 import '../styles/site.css';
-interface Props { site: Site; title: string; description: string; canonical?: string; image?: string; structured?: object; noIndex?: boolean }
-const {site,title,description,canonical,image,structured,noIndex} = Astro.props;
+interface Props { site: Site; title: string; description: string; canonical?: string; image?: string; shareImage?: string; structured?: object; noIndex?: boolean }
+const {site,title,description,canonical,image,shareImage,structured,noIndex} = Astro.props;
 const origin = officialOrigin();
 const tagManagerId = setting('MPAM_GTM_ID');
 const hasMeasurement = Astro.url.origin === origin && /^GTM-[A-Z0-9]+$/.test(tagManagerId);
 const path = Astro.url.pathname;
 const link = canonical || new URL(path,origin).href;
-const brandTitle = title.includes(site.brand.name) ? title : [title,site.brand.name].filter(Boolean).join(' | ');
-const socialImage = image || site.home.image;
+const brandTitle = !site.seoSettings.appendBrand || title.includes(site.brand.name) ? title : [title,site.brand.name].filter(Boolean).join(' | ');
+const socialImage = shareImage || image || site.seoSettings.shareImage || site.home.image;
 const location = site.location;
 const whatsapp = location.whatsapp ? 'https://wa.me/' + location.whatsapp : '';
 const phone = location.phone.replace(/[^+\d]/g,'');
-const themeStyle = [site.colors.canvas && '--brand-canvas:'+site.colors.canvas,site.colors.accent && '--brand-accent:'+site.colors.accent].filter(Boolean).join(';');
+const themeStyle = ['--site-font:' + fonts[site.appearance.font][1],
+  ...Object.entries(site.colors).filter(([,value]) => value).map(([key,value]) => '--brand-' + key + ':' + value)].join(';');
+const nav = site.nav.filter((item) => item.visible && (item.href !== feedbackPath || site.feedback.enabled));
 const schema = structured ? JSON.stringify(structured).replaceAll('<','\\u003c') : '';
 ---
 <!doctype html>
-<html lang="es-CL" data-theme={site.theme} data-published-theme={site.theme} data-motion={site.animation ? 'on' : 'off'} style={themeStyle}>
+<html lang="es-CL" data-theme={site.theme} data-published-theme={site.theme} data-motion={site.animation ? 'on' : 'off'} data-buttons={site.appearance.buttons} style={themeStyle}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{brandTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={link} />
-    {noIndex && <meta name="robots" content="noindex, follow" />}
+    {(noIndex || !site.seoSettings.robotsIndex) && <meta name="robots" content="noindex, follow" />}
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="es_CL" />
     <meta property="og:title" content={brandTitle} />
@@ -61,7 +65,7 @@ const schema = structured ? JSON.stringify(structured).replaceAll('<','\\u003c')
         </a>
         <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-menu">Menú</button>
         <nav class="main-menu" id="main-menu" aria-label="Navegación principal">
-          {site.nav.filter((item) => item.visible).map((item) => <a href={item.href} aria-current={path === item.href || (item.href !== '/' && path.startsWith(item.href)) ? 'page' : undefined}>{item.label}</a>)}
+          {nav.map((item) => <a href={item.href} aria-current={path === item.href || (item.href !== '/' && path.startsWith(item.href)) ? 'page' : undefined}>{item.label}</a>)}
           {whatsapp && <a class="nav-contact" href={whatsapp}><SocialIcon network="whatsapp" />WhatsApp</a>}
         </nav>
       </div>
@@ -75,8 +79,7 @@ const schema = structured ? JSON.stringify(structured).replaceAll('<','\\u003c')
           <span><strong>{site.brand.name}</strong><small>{site.brand.caption}</small></span>
         </a><p>{site.brand.footer}</p></div>
         <div><h2>Navegación</h2><ul>
-          {site.nav.filter((item) => item.visible).map((item) => <li><a href={item.href}>{item.label}</a></li>)}
-          {site.feedback.enabled && <li><a href="/#opiniones">{site.feedback.title}</a></li>}
+          {nav.map((item) => <li><a href={item.href}>{item.label}</a></li>)}
           <li><a href="/privacidad/">Privacidad</a></li>
           {hasMeasurement && <li><button class="measurement-settings" type="button" data-measurement-settings hidden>Preferencias de medición</button></li>}
         </ul></div>
@@ -90,6 +93,7 @@ const schema = structured ? JSON.stringify(structured).replaceAll('<','\\u003c')
       </div>
       <div class="wrap footer-bottom"><span>© {site.brand.name}</span><a href="/admin/">Panel de edición</a></div>
     </footer>
+    {whatsapp && site.appearance.floatingWhatsapp && <a class="floating-whatsapp" href={whatsapp} aria-label={site.appearance.floatingLabel || 'Escribir por WhatsApp'} title={site.appearance.floatingLabel || 'Escribir por WhatsApp'}><SocialIcon network="whatsapp" /></a>}
     {hasMeasurement && <Measurement containerId={tagManagerId} />}
     <script>
       const btn = document.querySelector<HTMLButtonElement>('.menu-toggle');
@@ -108,12 +112,15 @@ const schema = structured ? JSON.stringify(structured).replaceAll('<','\\u003c')
       if (document.documentElement.dataset.motion === 'on' && !matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
         const observer = new IntersectionObserver((entries) => {
           for (const entry of entries) if (entry.isIntersecting) {
-            entry.target.animate([{ transform:'translateY(26px)', opacity:.38 },{transform:'translateY(0)', opacity:1}], {duration:620,easing:'cubic-bezier(.22,.75,.25,1)'});
+            const order = Number((entry.target as HTMLElement).dataset.revealOrder || 0);
+            entry.target.animate([{ translate: '0 30px', opacity:.25 },{translate:'0 0', opacity:1}], {duration:720,delay:order * 55,fill:'backwards',easing:'cubic-bezier(.22,.75,.25,1)'});
             observer.unobserve(entry.target);
           }
         },{rootMargin:'0px 0px -30px 0px',threshold:.08});
-        document.querySelectorAll('[data-reveal]').forEach((item) => {
-          if (item.getBoundingClientRect().top > window.innerHeight) observer.observe(item);
+        document.querySelectorAll<HTMLElement>('[data-reveal], .subhero .lead, .article > p').forEach((item) => {
+          if (item.getBoundingClientRect().top < window.innerHeight) return;
+          if (item.classList.contains('card')) item.dataset.revealOrder = String([...item.parentElement!.children].indexOf(item) % 3);
+          observer.observe(item);
         });
       }
     </script>

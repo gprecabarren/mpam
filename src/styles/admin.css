@@ -39,6 +39,33 @@ summary { cursor: pointer; font-weight: 700; }
 .login img,.login p { margin-bottom: 1.1rem; }
 .email-admin-login { margin-bottom: 1.1rem; }
 .vercel-login { display: inline-flex; align-items: center; min-height: 38px; font-size: .9rem; }
+.access { position: relative; display: grid; grid-template-columns: minmax(250px,.9fr) minmax(270px,1fr); align-items: center; gap: clamp(2.6rem,8vw,8rem); width: 100%; min-height: 100svh; margin: 0; padding: clamp(6rem,10vw,9rem) max(6vw,calc((100% - 1120px)/2)) 6rem; background: #f8f4e9; }
+.access-brand { display: flex; gap: .6rem; align-items: center; text-decoration: none; font-weight: 700; position: absolute; inset: 1.5rem auto auto max(6vw,1.25rem); }
+.access-art { display: grid; place-items: center; min-height: clamp(255px,34vw,435px); border-radius: 48% 48% .3rem .3rem / 37% 37% .3rem .3rem; background: linear-gradient(150deg,#3f3023,#6a5038); border: 1px solid #8a6c4d; box-shadow: .85rem .85rem 0 #e8d8be; }
+.access-art > div { display: grid; place-items: center; width: 58%; aspect-ratio: 1; border: 1px solid #dcc49c; background: #f8f1e2; }
+.access-art img { width: 72%; height: auto; }
+.access-card h1 { font-size: clamp(2.6rem,5vw,4.4rem); letter-spacing: -.05em; }
+.access-card > p { color: #67584a; margin: .9rem 0; max-width: 40ch; }
+.access-card .vercel-login { display: grid; grid-template-columns: auto 1fr auto; gap: .8rem; min-height: 52px; width: 100%; border-radius: 100px; padding: .65rem 1.15rem; margin: .75rem 0 1rem; font-weight: 700; }
+.access-email { margin: 0; border: 0; background: transparent; padding: .5rem 0; }
+.access-email summary { font-size: .9rem; }
+.access-email form { padding-top: .85rem; margin-bottom: 0; }
+.access-card .access-error,.access-card .access-notice { padding: .75rem; border: 1px solid #b9a889; background: #fffdf7; }
+.access-card .access-error { color: #842936; }
+.access-back { position: absolute; right: max(6vw,1.25rem); bottom: 1.6rem; }
+.editor-search { max-width: 44rem; margin-bottom: 1.25rem; }
+#editor-results { padding: .5rem 0; margin: 0; list-style: none; }
+#editor-results li { margin-bottom: .25rem; }
+#editor-results button { text-align: start; max-width: 100%; overflow-wrap: anywhere; }
+.field-hint { font-size: .82rem; color: #625544; }
+.inbox-filter { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; margin: .8rem 0; }
+.inbox-filter select { min-height: 38px; }
+.inbox-item-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin: .55rem 0; }
+@media (max-width: 670px) {
+  .access { grid-template-columns: minmax(0,1fr); align-content: center; gap: 2rem; padding: 5rem 1.25rem 4.5rem; }
+  .access-art { width: min(60%,200px); min-height: 0; aspect-ratio: 1; justify-self: center; }
+  .access-card { width: min(100%,465px); justify-self: center; }
+}
 .feedback-inbox { margin-bottom: 1.6rem; }
 .feedback-inbox[open] summary { margin-bottom: .8rem; }
 .feedback-inbox ol { list-style: none; margin: 0; padding: 0; }

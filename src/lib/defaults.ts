@@ -1,7 +1,7 @@
-import type { Site } from './model';
-import { feedbackDefaults, homePortrait, nexoProfile } from './site-options';
+import { opinionNav, siteSchema } from './model';
+import { feedbackDefaults, homePortrait, nexoProfile, newsIllustrations, portrait } from './site-options';
 const seo = (title: string, description: string) => ({ title, description });
-export const defaults: Site = {
+export const defaults = siteSchema.parse({
   theme: 'perla', animation: true, publicDesigns: true, colors: { canvas: '', accent: '' },
   brand: { name: 'María Paz Aliaga Moscoso', caption: 'Abogada', logo: '/images/monograma.svg', logoAlt: 'Monograma de María Paz Aliaga', footer: 'Asesoría en derecho chileno para personas, profesionales independientes y empresas.' },
   nav: [
@@ -10,6 +10,7 @@ export const defaults: Site = {
     { href: '/noticias/', label: 'Noticias', visible: true },
     { href: '/ubicacion/', label: 'Ubicación', visible: true },
     { href: '/sobre-mi/', label: 'Sobre mí', visible: true },
+    opinionNav,
   ],
   home: {
     kicker: 'María Paz Aliaga Moscoso', title: 'Abogada civil y de familia con especialización en derecho tributario',
@@ -25,13 +26,13 @@ export const defaults: Site = {
   newsPage: { title: 'Noticias y orientación jurídica', intro: 'Publicaciones sobre la preparación de consultas y temas de derecho chileno.', seo: seo('Noticias y orientación jurídica en Chile', 'Publicaciones sobre asesoría jurídica, derecho civil, de familia y tributario chileno.') },
   about: {
     title: 'Sobre María Paz Aliaga Moscoso',
-    intro: 'Soy abogada chilena y licenciada en Ciencias Jurídicas por la Universidad Andrés Bello. Mi práctica reúne experiencia en derecho civil y de familia en Chile, trabajo jurídico inmobiliario en Australia y formación en análisis y planificación tributaria. Atiendo asuntos de derecho chileno y puedo comunicarme en español e inglés.',
-    image: '', imageAlt: '', seo: seo('María Paz Aliaga Moscoso | Abogada en Chile', 'Formación y trayectoria de María Paz Aliaga Moscoso: experiencia en derecho civil y de familia, trabajo inmobiliario como paralegal y formación tributaria.'),
+    intro: 'Soy María Paz Aliaga Moscoso, abogada titulada en 2023 y diplomada en Análisis y Planificación Tributaria por la Pontificia Universidad Católica de Chile. Desde Concepción asesoro a personas y empresas en derecho chileno, con experiencia en asuntos civiles y de familia. Atiendo en español e inglés.',
+    ...portrait, seo: seo('María Paz Aliaga Moscoso | Abogada en Concepción', 'Conoce la trayectoria de María Paz Aliaga Moscoso, abogada en Concepción con experiencia civil y de familia y un diplomado en Análisis y Planificación Tributaria.'),
     experience: [
-      { title: 'Ejercicio en derecho civil y de familia', text: 'Como abogada independiente en Chile, he trabajado en la revisión de antecedentes, redacción de documentos y gestión de asuntos civiles y de familia.' },
-      { title: 'Formación y experiencia académica', text: 'Soy licenciada en Ciencias Jurídicas por la Universidad Andrés Bello, donde fui ayudante de Derecho Civil. Realicé mi práctica profesional en la Corporación de Asistencia Judicial del Biobío en materias de familia.' },
-      { title: 'Formación tributaria', text: 'Mi formación incluye el programa de Análisis y Planificación Tributaria de la Pontificia Universidad Católica de Chile. Mi foco profesional comprende planificación, cumplimiento y asuntos tributarios de contribuyentes y pymes.' },
-      { title: 'Experiencia profesional en Australia', text: 'Trabajé como paralegal en Roy Morris & Co en operaciones inmobiliarias, revisión documental y coordinación de trámites de propiedad en inglés. Esta experiencia forma parte de mi trayectoria profesional.' },
+      { title: 'Asesoría y representación en Chile', text: 'Como abogada independiente asesoro y represento a personas y empresas en asuntos civiles. Mi experiencia incluye materias de familia y contratos, así como investigación jurisprudencial, revisión documental y redacción de escritos.' },
+      { title: 'Diplomado y actualización tributaria', text: 'Terminé el Diplomado en Análisis y Planificación Tributaria de la Pontificia Universidad Católica de Chile en 2026. He complementado esta formación en actividades académicas de la Universidad de Chile y la Pontificia Universidad Católica de Valparaíso.' },
+      { title: 'Formación jurídica en Concepción', text: 'Me licencié en Ciencias Jurídicas en la Universidad Andrés Bello, sede Concepción. Fui ayudante de Derecho Civil (Bienes) y obtuve el título de abogada otorgado por la Corte Suprema de Chile en 2023.' },
+      { title: 'Experiencia inmobiliaria en inglés', text: 'Trabajé como paralegal en Roy Morris & Co, en Australia, en operaciones inmobiliarias, revisión documental y coordinación con registros y notarías. Esta experiencia me permite comunicarme en inglés en contextos jurídicos.' },
     ],
     values: [
       { title: 'Análisis de antecedentes', text: 'Reviso los documentos y el contexto antes de proponer pasos para la consulta.' },
@@ -42,10 +43,10 @@ export const defaults: Site = {
   location: {
     title: 'Ubicación y canales de atención',
     intro: 'Atención en Chile previa coordinación. Escribe por WhatsApp o correo para consultar disponibilidad y confirmar la modalidad de reunión.',
-    locality: 'Chile', address: '', hours: 'Horario de consultas previa coordinación',
+    locality: 'Concepción, Chile', address: '', hours: 'Horario de consultas previa coordinación',
     email: 'contacto.mpam@gmail.com', phone: '+56 9 8189 8466', whatsapp: '56981898466',
     maps: '', linkedin: 'https://www.linkedin.com/in/mpam/', nexo: nexoProfile, contactLabel: 'Escribir por WhatsApp',
-    seo: seo('Ubicación y contacto | Abogada en Chile', 'Información de contacto de María Paz Aliaga Moscoso para consultas jurídicas en Chile, previa coordinación.'),
+    seo: seo('Ubicación y contacto | Abogada en Concepción', 'Consulta los horarios referenciales y canales de atención de María Paz Aliaga Moscoso, abogada en Concepción para asuntos de derecho chileno.'),
   },
   feedback: feedbackDefaults,
   services: [
@@ -54,8 +55,8 @@ export const defaults: Site = {
     { slug: 'derecho-de-familia', title: 'Derecho de familia', summary: 'Orientación en alimentos, cuidado personal, relación directa y regular, y divorcio.', content: 'La consulta revisa el contexto familiar, los antecedentes disponibles y las preguntas que necesitas resolver. Puede incluir la revisión de acuerdos y resoluciones previas.\n\nLa modalidad y el alcance de cualquier gestión se coordinan según las circunstancias de cada caso.', image: '', imageAlt: '', seo: seo('Abogada de familia en Chile', 'Orientación jurídica en alimentos, cuidado personal, relación directa y regular y divorcio en Chile.') },
   ],
   news: [
-    { slug: 'preparar-una-consulta-juridica', title: 'Cómo preparar una primera consulta jurídica', summary: 'Una guía para ordenar los documentos, los hechos y las preguntas antes de la reunión.', content: 'Prepara un resumen breve de lo ocurrido en orden cronológico. Anota qué quieres resolver y qué preguntas te gustaría abordar en la consulta.\n\nReúne los documentos que ya tengas, como contratos, comunicaciones o resoluciones relacionadas. Durante la coordinación podrás consultar el canal adecuado para compartir información que deba tratarse de forma confidencial.', date: '', published: true, image: '', imageAlt: '', seo: seo('Cómo preparar una primera consulta jurídica', 'Ordena los documentos, hechos y preguntas para una primera consulta jurídica en Chile.') },
-    { slug: 'organizar-antecedentes-tributarios', title: 'Cómo organizar antecedentes para una consulta tributaria', summary: 'Identifica la actividad, las operaciones y la documentación relacionada con tu pregunta.', content: 'Antes de una consulta, resume la actividad económica y las operaciones que motivan tu pregunta. Indica si consultas como persona, profesional independiente o representante de una empresa.\n\nAgrupa los documentos relevantes por tema. Si recibiste una comunicación sobre el asunto, conserva una copia completa para que pueda revisarse durante la asesoría.', date: '', published: true, image: '', imageAlt: '', seo: seo('Antecedentes para una consulta tributaria', 'Información práctica para organizar antecedentes antes de una consulta tributaria en Chile.') },
+    { slug: 'preparar-una-consulta-juridica', title: 'Cómo preparar una primera consulta jurídica', summary: 'Una guía para ordenar los documentos, los hechos y las preguntas antes de la reunión.', content: 'Prepara un resumen breve de lo ocurrido en orden cronológico. Anota qué quieres resolver y qué preguntas te gustaría abordar en la consulta.\n\nReúne los documentos que ya tengas, como contratos, comunicaciones o resoluciones relacionadas. Durante la coordinación podrás consultar el canal adecuado para compartir información que deba tratarse de forma confidencial.', date: '', published: true, ...newsIllustrations['preparar-una-consulta-juridica'], links: [{ label: 'Áreas de asesoría jurídica', linkUrl: '/servicios/' }], seo: seo('Cómo preparar una primera consulta jurídica', 'Ordena los documentos, hechos y preguntas para una primera consulta jurídica en Chile.') },
+    { slug: 'organizar-antecedentes-tributarios', title: 'Cómo organizar antecedentes para una consulta tributaria', summary: 'Identifica la actividad, las operaciones y la documentación relacionada con tu pregunta.', content: 'Antes de una consulta, resume la actividad económica y las operaciones que motivan tu pregunta. Indica si consultas como persona, profesional independiente o representante de una empresa.\n\nAgrupa los documentos relevantes por tema. Si recibiste una comunicación sobre el asunto, conserva una copia completa para que pueda revisarse durante la asesoría.', date: '', published: true, ...newsIllustrations['organizar-antecedentes-tributarios'], links: [{ label: 'Asesoría en derecho tributario', linkUrl: '/servicios/derecho-tributario/' }], seo: seo('Antecedentes para una consulta tributaria', 'Información práctica para organizar antecedentes antes de una consulta tributaria en Chile.') },
   ],
-};
+});
 

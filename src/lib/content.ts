@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { localEditor, setting } from './config';
 import { defaults } from './defaults';
-import { siteSchema, type Site } from './model';
+import { opinionNav, siteSchema, type Site } from './model';
 
 const localPath = join(process.cwd(), '.mpam-local', 'content.json');
 export const databaseEnabled = () => !!(setting('SUPABASE_URL') && setting('SUPABASE_SECRET_KEY'));
@@ -16,7 +16,31 @@ export function siteDatabase() {
 }
 type Stored = { site: Site; revision: number };
 function parse(row: {content: unknown; revision: number}): Stored {
-  return {site: row.content === null ? defaults : siteSchema.parse(row.content), revision: row.revision};
+  const content = row.content;
+  if (content !== null && typeof content === 'object' && !('version' in content)) {
+    const legacy = content as Site;
+    const about = legacy.about;
+    const defaultBiography = about.intro.startsWith('Soy abogada chilena y licenciada en Ciencias Jurídicas por la Universidad Andrés Bello.');
+    const defaultExperience = about.experience.map((item) => item.title).join('|') ===
+      'Ejercicio en derecho civil y de familia|Formación y experiencia académica|Formación tributaria|Experiencia profesional en Australia';
+    return { revision: row.revision, site: siteSchema.parse({
+      ...legacy,
+      nav: [...legacy.nav, opinionNav],
+      about: {
+        ...about,
+        ...(!about.image && { image: defaults.about.image, imageAlt: defaults.about.imageAlt }),
+        ...(defaultBiography && { intro: defaults.about.intro, seo: defaults.about.seo }),
+        ...(defaultExperience && { experience: defaults.about.experience }),
+      },
+      location: { ...legacy.location, ...(legacy.location.locality === 'Chile' && { locality: defaults.location.locality }) },
+      news: legacy.news.map((item) => {
+        const seed = defaults.news.find(({ slug }) => slug === item.slug);
+        return seed ? { ...item, categoryId: seed.categoryId, links: seed.links,
+          ...(!item.image && { image: seed.image, imageAlt: seed.imageAlt }) } : item;
+      }),
+    }) };
+  }
+  return {site: content === null ? defaults : siteSchema.parse(content), revision: row.revision};
 }
 async function getLocal(): Promise<Stored> {
   try { return parse(JSON.parse(await readFile(localPath, 'utf8'))); }

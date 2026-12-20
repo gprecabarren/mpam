@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { themeIds } from './themes';
-import { feedbackDefaults, homePortrait, nexoProfile } from './site-options';
+import { aboutLabels, appearanceDefaults, feedbackDefaults, feedbackPageDefaults, fontIds, homePortrait, locationLabels, nexoProfile, newsCategories, seoDefaults } from './site-options';
 
 const theme = z.union([
   z.enum(themeIds),
@@ -8,6 +8,7 @@ const theme = z.union([
 ]);
 const short = z.string().trim().max(220);
 const body = z.string().trim().max(15000);
+const color = z.string().regex(/^#[0-9a-f]{6}$/i).or(z.literal(''));
 const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(100);
 function https(value: string) {
   const parsed = URL.parse(value);
@@ -15,33 +16,57 @@ function https(value: string) {
 }
 const image = z.string().max(1000).refine((s) => !s || /^\/(?!\/)[\w./%-]+$/.test(s) || https(s), 'Usa una ruta local o HTTPS');
 const url = z.string().max(1000).refine((s) => !s || https(s), 'Usa un enlace HTTPS');
-const seo = z.object({ title: short, description: short });
-export const routes = ['/','/servicios/','/noticias/','/ubicacion/','/sobre-mi/'] as const;
+const seo = z.object({ title: short, description: short, shareImage: image.default(''), noIndex: z.boolean().default(false) });
+export const baseRoutes = ['/','/servicios/','/noticias/','/ubicacion/','/sobre-mi/'] as const;
+export const feedbackPath = '/opiniones-sugerencias/';
+export const routes = [...baseRoutes, feedbackPath] as const;
+export const opinionNav = { href: feedbackPath, label: 'Opiniones', visible: true } as const;
 const navigation = z.object({ href: z.enum(routes), label: short, visible: z.boolean() });
-const service = z.object({ slug, title: short, summary: body, content: body, image, imageAlt: short, seo });
-const news = z.object({ slug, title: short, summary: body, content: body, date: z.iso.date().or(z.literal('')), published: z.boolean(), image, imageAlt: short, seo });
+const link = z.object({ label: short.min(1), linkUrl: z.string().max(1000).refine((s) => /^\/(?![/\\])[\w./%?#=&-]*$/.test(s) || https(s), 'Usa una ruta local o un enlace HTTPS') });
+const service = z.object({ slug, title: short, summary: body, content: body, image, imageAlt: short, seo, links: z.array(link).max(20).default([]) });
+const news = service.extend({ date: z.iso.date().or(z.literal('')), published: z.boolean(), categoryId: slug.or(z.literal('')).default('') });
+const category = z.object({ id: slug, slug: slug.refine((value) => value !== 'sin-categoria', 'Ruta reservada'), title: short.min(1), description: body });
 const document = z.object({ title: short, intro: body, seo });
 const unique = (items: { slug: string }[]) => new Set(items.map(({ slug }) => slug)).size === items.length;
 export const siteSchema = z.object({
+  version: z.literal(2).default(2),
   theme, animation: z.boolean(), publicDesigns: z.boolean().default(true),
-  colors: z.object({ canvas: z.string().regex(/^#[0-9a-f]{6}$/i).or(z.literal('')), accent: z.string().regex(/^#[0-9a-f]{6}$/i).or(z.literal('')) }),
+  appearance: z.object({ font: z.enum(fontIds), buttons: z.enum(['theme','square','round']), floatingWhatsapp: z.boolean(), floatingLabel: short }).default(appearanceDefaults),
+  seoSettings: z.object({ appendBrand: z.boolean(), shareImage: image, robotsIndex: z.boolean() }).default(seoDefaults),
+  privacySeo: seo.prefault({ title: 'Privacidad', description: 'Información sobre la medición de visitas, las preferencias del navegador y los canales de contacto de MPAM.' }),
+  colors: z.object({ canvas: color, accent: color, surface: color.default(''), ink: color.default(''), button: color.default(''), buttonText: color.default('') }),
   brand: z.object({ name: short, caption: short, logo: image, logoAlt: short, footer: body }),
-  nav: z.array(navigation).length(5).refine((items) => new Set(items.map(({href}) => href)).size === 5),
+  nav: z.array(navigation).length(6).refine((items) => new Set(items.map(({href}) => href)).size === 6),
   home: z.object({
     kicker: short, title: short, intro: body, primary: short, secondary: short, image, imageAlt: short,
     portrait: image.default(homePortrait.portrait), portraitAlt: short.default(homePortrait.portraitAlt),
     sectionTitle: short, sectionIntro: body, aboutLabel: short, newsTitle: short, contactTitle: short, seo,
   }),
   servicesPage: document, newsPage: document,
-  about: document.extend({ image, imageAlt: short, experience: z.array(z.object({ title: short, text: body })).max(25), values: z.array(z.object({ title: short, text: body })).max(25) }),
+  about: document.extend({
+    image, imageAlt: short, kicker: short.default(aboutLabels.kicker), photoPosition: z.enum(['top','center','bottom']).default('center'),
+    experienceTitle: short.default(aboutLabels.experienceTitle), valuesTitle: short.default(aboutLabels.valuesTitle),
+    experience: z.array(z.object({ title: short, text: body })).max(25), values: z.array(z.object({ title: short, text: body })).max(25),
+  }),
   location: document.extend({
     locality: short, address: short, hours: short, email: z.email().or(z.literal('')),
     phone: z.string().regex(/^[+\d\s()-]{0,28}$/), whatsapp: z.string().regex(/^\d{0,15}$/),
     maps: url, linkedin: url, nexo: url.default(nexoProfile), contactLabel: short,
+    kicker: short.default(locationLabels.kicker), scheduleTitle: short.default(locationLabels.scheduleTitle),
+    scheduleNote: body.default(locationLabels.scheduleNote), dayLabel: short.default(locationLabels.dayLabel),
+    timeLabel: short.default(locationLabels.timeLabel), noteLabel: short.default(locationLabels.noteLabel),
+    contactTitle: short.default(locationLabels.contactTitle), mapLabel: short.default(locationLabels.mapLabel),
+    schedule: z.array(z.object({ day: short, time: short, note: short })).max(14).default(() => locationLabels.schedule.map((row) => ({...row}))),
+    layout: z.enum(['split','stacked']).default('split'), image: image.default(''), imageAlt: short.default(''),
   }),
   feedback: z.object({ enabled: z.boolean(), title: short, intro: body }).default(feedbackDefaults),
+  opinions: z.object({ kicker: short, publicTitle: short, empty: body, seo }).prefault(feedbackPageDefaults),
+  categories: z.array(category).max(40).refine(unique, 'Evita repetir las rutas de categorías').refine((items) => new Set(items.map((item) => item.id)).size === items.length).default(newsCategories),
   services: z.array(service).max(30).refine(unique, 'Evita repetir las rutas de servicios'),
   news: z.array(news).max(100).refine(unique, 'Evita repetir las rutas de noticias'),
+}).transform((site) => {
+  const categoryIds = new Set(site.categories.map(({ id }) => id));
+  return { ...site, news: site.news.map((item) => item.categoryId && !categoryIds.has(item.categoryId) ? { ...item, categoryId: '' } : item) };
 });
 export type Site = z.infer<typeof siteSchema>;
 

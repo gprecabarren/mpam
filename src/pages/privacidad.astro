@@ -6,8 +6,7 @@ const { site } = await loadContent(Astro.url);
 ---
 <Public
   site={site}
-  title="Privacidad"
-  description="Información sobre la medición de visitas, las preferencias del navegador y los canales de contacto de MPAM."
+  {...site.privacySeo}
 >
   <PublicHeader kicker="Datos personales" title="Privacidad" intro="Cómo se usan los datos al visitar este sitio o enviar una sugerencia." />
   <div class="wrap section privacy-content">
@@ -18,7 +17,7 @@ const { site } = await loadContent(Astro.url);
     </section>
     <section>
       <h2>Opiniones y sugerencias</h2>
-      <p>Si envías una opinión o sugerencia, tu mensaje queda disponible para revisión en el panel privado del sitio. Evita incluir datos de terceros, documentos o información confidencial de tu caso.</p>
+      <p>Si envías una opinión o sugerencia, tu nombre y mensaje quedan disponibles para revisión. Si se aprueba, el nombre y el texto se muestran públicamente. Para prevenir abusos, el formulario usa reCAPTCHA de Google. Evita incluir datos de terceros, documentos o información confidencial de tu caso.</p>
     </section>
     <section>
       <h2>Servicios externos y consultas</h2>
