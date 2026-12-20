@@ -53,13 +53,15 @@ export const siteSchema = z.object({
     sectionTitle: short, sectionIntro: body, aboutLabel: short, newsTitle: short, contactTitle: short, seo,
     showHours: z.boolean().default(false),
   }),
-  servicesPage: document.extend({ image: image.default('/images/servicios-ilustracion.webp'), imageAlt: short.default('') }), newsPage: document,
+  servicesPage: document.extend({ image: image.default('/images/servicios-ilustracion.webp'), imageAlt: short.default('') }),
+  newsPage: document.extend({ image: image.default('/images/noticias-ilustracion.webp'), imageAlt: short.default('') }),
   about: document.extend({
     image, imageAlt: short, kicker: short.default(aboutLabels.kicker), photoPosition: z.enum(['top','center','bottom']).default('center'),
     experienceTitle: short.default(aboutLabels.experienceTitle), valuesTitle: short.default(aboutLabels.valuesTitle),
     experience: z.array(z.object({ title: short, text: body })).max(25), values: z.array(z.object({ title: short, text: body })).max(25),
   }),
   location: document.extend({
+    headerImage: image.default('/images/ubicacion-ilustracion.webp'), headerImageAlt: short.default(''),
     locality: short, address: short, hours: short, email: z.email().or(z.literal('')),
     phone: z.string().regex(/^[+\d\s()-]{0,28}$/), whatsapp: z.string().regex(/^\d{0,15}$/),
     maps: url, linkedin: url, nexo: url.default(nexoProfile), contactLabel: short,

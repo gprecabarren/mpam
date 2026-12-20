@@ -31,6 +31,7 @@ const labels: Record<string,string> = {
   shareImage: 'Imagen al compartir en redes sociales',
   servicesPage: 'Página de servicios', services: 'Servicios', newsPage: 'Página de noticias', news: 'Publicaciones',
   'servicesPage.image': 'Ilustración de la página de servicios', showHours: 'Mostrar horario de consultas en Inicio',
+  'newsPage.image': 'Ilustración de la página de noticias', headerImage: 'Ilustración de la cabecera', headerImageAlt: 'Texto alternativo de la ilustración de cabecera',
   about: 'Perfil profesional', experience: 'Trayectoria', values: 'Propuestas de valor', location: 'Ubicación y contacto',
   locality: 'Cobertura', address: 'Dirección', hours: 'Horario', email: 'Correo público', phone: 'Teléfono',
   whatsapp: 'Número de WhatsApp con código de país', maps: 'Enlace al mapa', linkedin: 'Enlace de LinkedIn',
@@ -315,7 +316,7 @@ async function init(form: HTMLFormElement) {
     if (key === 'slug') input.addEventListener('change', (event) => {
       if (event.isTrusted) delete input.dataset.generated;
     });
-    if (['logo','image','portrait','shareImage'].includes(key)) {
+    if (['logo','image','portrait','shareImage','headerImage'].includes(key)) {
       const preview = make('img');
       preview.alt = '';
       preview.className = 'preview';

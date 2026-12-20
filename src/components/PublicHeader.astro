@@ -1,10 +1,15 @@
 ---
-interface Props { kicker: string; title: string; intro?: string }
-const {kicker,title,intro}=Astro.props;
+interface Props { kicker: string; title: string; intro?: string; image?: string; imageAlt?: string }
+const {kicker,title,intro,image,imageAlt=''}=Astro.props;
 ---
-<div class="subhero"><div class="wrap reading">
-  <p class="eyebrow">{kicker}</p>
-  <h1>{title}</h1>
-  {intro && <p class="lead">{intro}</p>}
-</div></div>
+<div class="subhero">
+  <div class:list={['wrap', image ? 'subhero-grid' : 'reading']}>
+    <div>
+      <p class="eyebrow">{kicker}</p>
+      <h1>{title}</h1>
+      {intro && <p class="lead">{intro}</p>}
+    </div>
+    {image && <img class="subhero-art" src={image} alt={imageAlt} width="420" height="420" />}
+  </div>
+</div>
 

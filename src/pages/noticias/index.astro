@@ -13,7 +13,7 @@ const news = all.filter((item) => category ? item.categoryId === category.id : !
 const current = category?.slug || (uncategorized ? 'sin-categoria' : '');
 ---
 <Public site={site} {...document.seo} noIndex={!!current || document.seo.noIndex}>
-  <PublicHeader kicker="Noticias" title={document.title} intro={document.intro} />
+  <PublicHeader kicker="Noticias" title={document.title} intro={document.intro} image={document.image} imageAlt={document.imageAlt} />
   <section class="section wrap" aria-label="Publicaciones">
     <nav class="news-filters" aria-label="Filtrar publicaciones por categoría">
       <a href="/noticias/" aria-current={!current ? 'page' : undefined}>Todas</a>

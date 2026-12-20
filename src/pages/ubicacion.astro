@@ -11,7 +11,7 @@ const {map} = location;
 const mapTitle = map.title || 'Concepción, Chile';
 ---
 <Public site={site} {...location.seo}>
-  <PublicHeader kicker={location.kicker} title={location.title} intro={location.intro} />
+  <PublicHeader kicker={location.kicker} title={location.title} intro={location.intro} image={location.headerImage} imageAlt={location.headerImageAlt} />
   <section class="wrap section location-grid" data-location-layout={location.layout}>
     <div class="location-panel" data-reveal>
       <h2>{location.scheduleTitle}</h2>

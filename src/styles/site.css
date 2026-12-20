@@ -76,7 +76,6 @@ p { overflow-wrap: anywhere; }
 .main-menu .social-links-icons { display: flex; flex-wrap: nowrap; gap: .15rem; margin: 0; }
 .main-menu .social-links-icons a { display: grid; place-items: center; width: 44px; min-height: 44px; border-radius: 50%; }
 .main-menu .social-links-icons a:hover { background: var(--soft); }
-.social-nexo-mark { object-fit: contain; width: 1.55rem; height: 1.55rem; }
 .contact-details { display: grid; justify-items: start; gap: .35rem; padding: 0; list-style: none; }
 .contact-details li { min-width: 0; max-width: 100%; }
 .contact-details a { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; max-width: 100%; color: var(--ink); font-size: .88rem; font-weight: 700; text-decoration: none; }
@@ -235,10 +234,8 @@ body:has([data-measurement]:not([hidden])) .floating-whatsapp { visibility: hidd
 [data-theme="riviera"] :is(.location-map,.location-pin) { border-radius: .75rem; }
 [data-theme="tierra"] .location-map { border-left: 4px solid var(--detail); }
 .city-map-preview { flex: 1 0 100%; display: block; width: 100%; height: clamp(155px,20vw,215px); border: 1px solid var(--line); background: var(--soft); }
-.service-heading { display: grid; gap: 1.5rem; align-items: center; }
-.service-heading.has-art { grid-template-columns: minmax(0,1fr) minmax(9rem,.32fr); }
-.service-heading-art { justify-self: end; width: min(100%,220px); }
-.service-heading-art img { width: 100%; height: auto; }
+.subhero-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(9rem,.32fr); gap: 1.5rem; align-items: center; }
+.subhero-art { justify-self: end; width: min(100%,220px); height: auto; }
 .opinions-heading { background: var(--band); color: var(--on-band); padding-block: clamp(2.5rem,6vw,5.5rem); }
 .opinions-heading .eyebrow { color: inherit; }
 .opinions-heading p:not(.eyebrow) { margin: 1rem 0 1.5rem; max-width: 55ch; }
@@ -268,8 +265,8 @@ body:has([data-measurement]:not([hidden])) .floating-whatsapp { visibility: hidd
   .captcha-row .g-recaptcha { transform: scale(.73); }
 }
 @media (max-width: 620px) {
-  .service-heading.has-art { grid-template-columns: minmax(0,1fr) minmax(0,88px); gap: .55rem; }
-  .service-heading h1 { font-size: clamp(1.9rem,7vw,2.5rem); }
+  .subhero-grid { grid-template-columns: minmax(0,1fr) clamp(65px,22vw,88px); gap: .55rem; }
+  .subhero-grid h1 { font-size: clamp(1.9rem,7vw,2.5rem); }
 }
 @media (min-width: 921px) and (max-width: 1140px) {
   .main-menu { gap: .7rem; }
