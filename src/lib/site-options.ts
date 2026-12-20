@@ -40,7 +40,6 @@ export const locationMap = {
   title: 'Concepción, Chile',
   openLabel: 'Abrir en Google Maps',
   googleUrl: 'https://www.google.com/maps/search/?api=1&query=Concepci%C3%B3n%2C%20Chile',
-  embedUrl: 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d102197.95398123795!2d-73.03304560000001!3d-36.8260421!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x9669b5cdd2bbc63b%3A0x44cb37b752212698!2zQ29uY2VwY2nDs24sIELDrW8gQsOtbw!5e0!3m2!1ses!2scl!4v1797735352347!5m2!1ses!2scl',
 } as const;
 export const newsCategories = [
   { id: 'orientacion', slug: 'orientacion-juridica', title: 'Orientación jurídica', description: 'Guías para preparar una consulta y ordenar antecedentes.' },

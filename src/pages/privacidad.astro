@@ -22,8 +22,7 @@ const { site } = await loadContent(Astro.url);
     </section>
     <section>
       <h2>Servicios externos y consultas</h2>
-      <p>Los servicios externos, como WhatsApp y LinkedIn, aplican sus propias políticas de privacidad cuando ingresas a ellos.</p>
-      <p>La página de Ubicación puede mostrar un mapa cargado desde Google Maps.</p>
+      <p>Los servicios externos, como WhatsApp, LinkedIn y Google Maps, aplican sus propias políticas de privacidad cuando ingresas a ellos.</p>
       {site.location.email && <p>Para consultas de privacidad, escribe a <a href={'mailto:' + site.location.email}>{site.location.email}</a>.</p>}
     </section>
   </div>

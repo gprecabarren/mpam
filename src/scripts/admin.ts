@@ -38,8 +38,8 @@ const labels: Record<string,string> = {
   schedule: 'Filas de la tabla de horarios', day: 'Día o rango de días', time: 'Horario', note: 'Modalidad o nota', scheduleTitle: 'Título de la tabla',
   scheduleNote: 'Texto junto a la tabla', dayLabel: 'Encabezado de días', timeLabel: 'Encabezado de horario', noteLabel: 'Encabezado de modalidad',
   'location.contactTitle': 'Título de canales de contacto', layout: 'Distribución de la página', mapLabel: 'Texto del enlace al mapa',
-  map: 'Mapa de Google', 'map.enabled': 'Mostrar el mapa de Google', 'map.title': 'Título del mapa', openLabel: 'Texto del botón de Google Maps',
-  googleUrl: 'Enlace para abrir Google Maps', embedUrl: 'Enlace de inserción de Google Maps',
+  map: 'Tarjeta de la ciudad', 'map.enabled': 'Mostrar enlace a Google Maps', 'map.title': 'Ciudad o título de la tarjeta', openLabel: 'Texto del botón de Google Maps',
+  googleUrl: 'Enlace para abrir Google Maps',
   photoPosition: 'Encuadre vertical del retrato', experienceTitle: 'Título de trayectoria', valuesTitle: 'Título del enfoque',
 };
 const slug = () => 'nuevo-' + crypto.randomUUID().slice(0,8);
@@ -283,10 +283,8 @@ async function init(form: HTMLFormElement) {
     }
     input.id = id;
     input.name = fullPath;
-    if (key === 'publicDesigns' || key === 'embedUrl') {
-      const hint = make('small',key === 'publicDesigns'
-        ? 'Si lo desactivas, el sitio muestra solo el diseño publicado.'
-        : 'En Google Maps, abre Compartir → Insertar un mapa. Pega solo la dirección del mapa, que aparece en el atributo src.');
+    if (key === 'publicDesigns') {
+      const hint = make('small','Si lo desactivas, el sitio muestra solo el diseño publicado.');
       hint.className = 'field-hint';
       hint.id = id + '-hint';
       input.setAttribute('aria-describedby',hint.id);

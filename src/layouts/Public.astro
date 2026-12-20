@@ -7,6 +7,7 @@ import { feedbackPath } from '../lib/model';
 import { newTab } from '../lib/public-links';
 import SocialLinks from '../components/SocialLinks.astro';
 import SocialIcon from '../components/SocialIcon.astro';
+import ContactDetails from '../components/ContactDetails.astro';
 import DesignPicker from '../components/DesignPicker.astro';
 import Measurement from '../components/Measurement.astro';
 import '../styles/site.css';
@@ -21,7 +22,6 @@ const brandTitle = !site.seoSettings.appendBrand || title.includes(site.brand.na
 const socialImage = shareImage || image || site.seoSettings.shareImage || site.home.image;
 const location = site.location;
 const whatsapp = location.whatsapp ? 'https://wa.me/' + location.whatsapp : '';
-const phone = location.phone.replace(/[^+\d]/g,'');
 const themeStyle = ['--site-font:' + fonts[site.appearance.font][1],
   ...Object.entries(site.colors).filter(([,value]) => value).map(([key,value]) => '--brand-' + key + ':' + value)].join(';');
 const nav = site.nav.filter((item) => item.visible && (item.href !== feedbackPath || site.feedback.enabled));
@@ -84,10 +84,8 @@ const schema = structured ? JSON.stringify(structured).replaceAll('<','\\u003c')
           <li><a href="/privacidad/">Privacidad</a></li>
           {hasMeasurement && <li><button class="measurement-settings" type="button" data-measurement-settings hidden>Preferencias de medición</button></li>}
         </ul></div>
-        <div><h2>Contacto</h2><ul>
-          {location.email && <li><a href={'mailto:' + location.email}>{location.email}</a></li>}
-          {phone && <li><a href={'tel:' + phone}>{location.phone}</a></li>}
-        </ul>
+        <div><h2>Contacto</h2>
+          <ContactDetails location={location} />
           <SocialLinks location={location} />
           {location.hours && <p>{location.hours}</p>}
         </div>
