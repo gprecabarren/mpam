@@ -2,7 +2,7 @@
 interface Props { containerId: string }
 const { containerId } = Astro.props;
 ---
-<section class="measurement" aria-labelledby="measurement-title" data-measurement data-nosnippet hidden>
+<div class="measurement" role="region" aria-labelledby="measurement-title" data-measurement data-nosnippet hidden>
   <h2 id="measurement-title" tabindex="-1">Medición de visitas</h2>
   <p>Con tu permiso, usamos Google Analytics para saber qué páginas se visitan. Puedes cambiar tu preferencia desde el pie de página.</p>
   <div class="measurement-actions">
@@ -10,7 +10,7 @@ const { containerId } = Astro.props;
     <button class="button secondary" type="button" data-measurement-choice="denied">Continuar sin medición</button>
     <a href="/privacidad/">Privacidad</a>
   </div>
-</section>
+</div>
 
 <script is:inline define:vars={{ containerId }}>
   (() => {

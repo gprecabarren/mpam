@@ -48,7 +48,7 @@ const key=ready && captchaSiteKey(Astro.url);
     <div class="location-panel booking-panel">
       <h2>Horarios disponibles</h2>
       {message && <p class="booking-error" role="alert">{message}</p>}
-      {!ready || unavailable ? <p>La reserva en línea no está disponible en este momento. Puedes consultar por los canales de contacto.</p>
+      {!ready || unavailable ? <p>La reserva en línea no está disponible en este momento. Puedes <a href="/ubicacion/">contactar a María Paz Aliaga</a> para consultar por una hora.</p>
        : !current.length ? <p>Por ahora no hay horas disponibles. Puedes volver a revisar más adelante.</p> :
         <>
           <form class="booking-day" method="get" action={bookingPath}>
