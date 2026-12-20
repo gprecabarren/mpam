@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { themeIds } from './themes';
-import { aboutLabels, appearanceDefaults, feedbackDefaults, feedbackPageDefaults, fontIds, homePortrait, locationLabels, nexoProfile, newsCategories, seoDefaults } from './site-options';
+import { aboutLabels, appearanceDefaults, feedbackDefaults, feedbackPageDefaults, fontIds, homePortrait, locationLabels, locationMap, nexoProfile, newsCategories, seoDefaults } from './site-options';
 
 const theme = z.union([
   z.enum(themeIds),
@@ -16,6 +16,11 @@ function https(value: string) {
 }
 const image = z.string().max(1000).refine((s) => !s || /^\/(?!\/)[\w./%-]+$/.test(s) || https(s), 'Usa una ruta local o HTTPS');
 const url = z.string().max(1000).refine((s) => !s || https(s), 'Usa un enlace HTTPS');
+const mapEmbed = z.string().trim().max(2000).refine((value) => {
+  const parsed = URL.parse(value);
+  return !value || (https(value) && parsed?.origin === 'https://www.google.com' && parsed.pathname === '/maps/embed' &&
+    !!parsed.searchParams.get('pb'));
+}, 'Usa el enlace de inserción de Google Maps, no el código HTML completo');
 const seo = z.object({ title: short, description: short, shareImage: image.default(''), noIndex: z.boolean().default(false) });
 export const baseRoutes = ['/','/servicios/','/noticias/','/ubicacion/','/sobre-mi/'] as const;
 export const feedbackPath = '/opiniones-sugerencias/';
@@ -56,6 +61,7 @@ export const siteSchema = z.object({
     scheduleNote: body.default(locationLabels.scheduleNote), dayLabel: short.default(locationLabels.dayLabel),
     timeLabel: short.default(locationLabels.timeLabel), noteLabel: short.default(locationLabels.noteLabel),
     contactTitle: short.default(locationLabels.contactTitle), mapLabel: short.default(locationLabels.mapLabel),
+    map: z.object({ enabled: z.boolean(), title: short, openLabel: short, googleUrl: url, embedUrl: mapEmbed }).default(locationMap),
     schedule: z.array(z.object({ day: short, time: short, note: short })).max(14).default(() => locationLabels.schedule.map((row) => ({...row}))),
     layout: z.enum(['split','stacked']).default('split'), image: image.default(''), imageAlt: short.default(''),
   }),

@@ -3,8 +3,11 @@ import Public from '../layouts/Public.astro';
 import PublicHeader from '../components/PublicHeader.astro';
 import SocialLinks from '../components/SocialLinks.astro';
 import { loadContent } from '../lib/content';
+import { externalLinkAttributes, newTab } from '../lib/public-links';
 const {site}=await loadContent(Astro.url);
 const {location}=site;
+const {map} = location;
+const mapTitle = map.title || 'Mapa de la ciudad';
 ---
 <Public site={site} {...location.seo}>
   <PublicHeader kicker={location.kicker} title={location.title} intro={location.intro} />
@@ -27,9 +30,18 @@ const {location}=site;
       {location.email && <p><a href={'mailto:'+location.email}>{location.email}</a></p>}
       {location.phone && <p><a href={'tel:'+location.phone.replace(/[^+\d]/g,'')}>{location.phone}</a></p>}
       <SocialLinks location={location} framed />
-      {location.maps && <p><a class="text-link" href={location.maps}>{location.mapLabel}</a></p>}
+      {location.maps && <p><a class="text-link" href={location.maps} {...externalLinkAttributes(location.maps)}>{location.mapLabel}</a></p>}
       {location.image && <img src={location.image} alt={location.imageAlt} width="720" height="440" loading="lazy" />}
     </aside>
+    {map.enabled && map.embedUrl && <section class="location-map" aria-labelledby="location-map-title" data-reveal>
+      <header class="location-map-header">
+        <h2 id="location-map-title">{mapTitle}</h2>
+        {map.googleUrl && <a class="button secondary" href={map.googleUrl} {...newTab}>
+          {map.openLabel || 'Abrir en Google Maps'} <span aria-hidden="true">↗</span>
+        </a>}
+      </header>
+      <iframe src={map.embedUrl} title={'Google Maps · ' + mapTitle} width="1100" height="480" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+    </section>}
   </section>
 </Public>
 

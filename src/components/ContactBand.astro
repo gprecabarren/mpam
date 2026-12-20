@@ -1,5 +1,6 @@
 ---
 import type { Site } from '../lib/model';
+import { newTab } from '../lib/public-links';
 import SocialIcon from './SocialIcon.astro';
 const {site} = Astro.props as {site:Site};
 const {location} = site;
@@ -8,7 +9,7 @@ const {location} = site;
   <div class="wrap contact-inner">
     <div><h2>{site.home.contactTitle}</h2>{location.hours && <p>{location.hours}</p>}</div>
     <div class="actions">
-      {location.whatsapp && <a class="button" href={'https://wa.me/'+location.whatsapp}><SocialIcon network="whatsapp" />{location.contactLabel}</a>}
+      {location.whatsapp && <a class="button" href={'https://wa.me/'+location.whatsapp} {...newTab}><SocialIcon network="whatsapp" />{location.contactLabel}</a>}
       <a class="button secondary" href="/ubicacion/">Ver ubicación y contacto</a>
     </div>
   </div>

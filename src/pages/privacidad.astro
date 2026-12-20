@@ -2,6 +2,7 @@
 import Public from '../layouts/Public.astro';
 import PublicHeader from '../components/PublicHeader.astro';
 import { loadContent } from '../lib/content';
+import { newTab } from '../lib/public-links';
 const { site } = await loadContent(Astro.url);
 ---
 <Public
@@ -12,7 +13,7 @@ const { site } = await loadContent(Astro.url);
   <div class="wrap section privacy-content">
     <section>
       <h2>Medición de visitas</h2>
-      <p>Si aceptas la medición, Google Analytics recibe información sobre las páginas que visitas, el origen de la visita y el tipo de navegador o dispositivo. Google Analytics usa cookies para distinguir visitas y elaborar estadísticas de uso del sitio. Puedes consultar <a href="https://policies.google.com/technologies/partner-sites?hl=es">cómo usa Google los datos de los sitios que utilizan sus servicios</a>.</p>
+      <p>Si aceptas la medición, Google Analytics recibe información sobre las páginas que visitas, el origen de la visita y el tipo de navegador o dispositivo. Google Analytics usa cookies para distinguir visitas y elaborar estadísticas de uso del sitio. Puedes consultar <a href="https://policies.google.com/technologies/partner-sites?hl=es" {...newTab}>cómo usa Google los datos de los sitios que utilizan sus servicios</a>.</p>
       <p>El sitio guarda tu elección en el almacenamiento de este navegador. Puedes cambiarla desde «Preferencias de medición» en el pie de página.</p>
     </section>
     <section>
@@ -22,6 +23,7 @@ const { site } = await loadContent(Astro.url);
     <section>
       <h2>Servicios externos y consultas</h2>
       <p>Los servicios externos, como WhatsApp y LinkedIn, aplican sus propias políticas de privacidad cuando ingresas a ellos.</p>
+      <p>La página de Ubicación puede mostrar un mapa cargado desde Google Maps.</p>
       {site.location.email && <p>Para consultas de privacidad, escribe a <a href={'mailto:' + site.location.email}>{site.location.email}</a>.</p>}
     </section>
   </div>

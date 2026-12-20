@@ -4,6 +4,7 @@ import { officialOrigin, setting } from '../lib/config';
 import { themeIds } from '../lib/themes';
 import { fonts } from '../lib/site-options';
 import { feedbackPath } from '../lib/model';
+import { newTab } from '../lib/public-links';
 import SocialLinks from '../components/SocialLinks.astro';
 import SocialIcon from '../components/SocialIcon.astro';
 import DesignPicker from '../components/DesignPicker.astro';
@@ -66,7 +67,7 @@ const schema = structured ? JSON.stringify(structured).replaceAll('<','\\u003c')
         <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-menu">Menú</button>
         <nav class="main-menu" id="main-menu" aria-label="Navegación principal">
           {nav.map((item) => <a href={item.href} aria-current={path === item.href || (item.href !== '/' && path.startsWith(item.href)) ? 'page' : undefined}>{item.label}</a>)}
-          {whatsapp && <a class="nav-contact" href={whatsapp}><SocialIcon network="whatsapp" />WhatsApp</a>}
+          {whatsapp && <a class="nav-contact" href={whatsapp} {...newTab}><SocialIcon network="whatsapp" />WhatsApp</a>}
         </nav>
       </div>
       {site.publicDesigns && <DesignPicker theme={site.theme} />}
@@ -93,7 +94,7 @@ const schema = structured ? JSON.stringify(structured).replaceAll('<','\\u003c')
       </div>
       <div class="wrap footer-bottom"><span>© {site.brand.name}</span><a href="/admin/">Panel de edición</a></div>
     </footer>
-    {whatsapp && site.appearance.floatingWhatsapp && <a class="floating-whatsapp" href={whatsapp} aria-label={site.appearance.floatingLabel || 'Escribir por WhatsApp'} title={site.appearance.floatingLabel || 'Escribir por WhatsApp'}><SocialIcon network="whatsapp" /></a>}
+    {whatsapp && site.appearance.floatingWhatsapp && <a class="floating-whatsapp" href={whatsapp} {...newTab} aria-label={site.appearance.floatingLabel || 'Escribir por WhatsApp'} title={site.appearance.floatingLabel || 'Escribir por WhatsApp'}><SocialIcon network="whatsapp" /></a>}
     {hasMeasurement && <Measurement containerId={tagManagerId} />}
     <script>
       const btn = document.querySelector<HTMLButtonElement>('.menu-toggle');

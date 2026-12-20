@@ -11,7 +11,7 @@ type Input = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 const form = document.querySelector<HTMLFormElement>('#editor');
 
 const labels: Record<string,string> = {
-  theme: 'Diseño publicado', publicDesigns: 'Mostrar selector de diseño a visitantes',
+  theme: 'Diseño publicado', publicDesigns: 'Permitir cambiar el diseño desde el sitio',
   appearance: 'Tipografía, botones y accesos', font: 'Tipografía de todo el sitio', buttons: 'Forma de los botones',
   floatingWhatsapp: 'Activar WhatsApp flotante', floatingLabel: 'Texto accesible del WhatsApp flotante',
   animation: 'Animaciones al desplazarse', canvas: 'Fondo general', accent: 'Acento',
@@ -38,6 +38,8 @@ const labels: Record<string,string> = {
   schedule: 'Filas de la tabla de horarios', day: 'Día o rango de días', time: 'Horario', note: 'Modalidad o nota', scheduleTitle: 'Título de la tabla',
   scheduleNote: 'Texto junto a la tabla', dayLabel: 'Encabezado de días', timeLabel: 'Encabezado de horario', noteLabel: 'Encabezado de modalidad',
   'location.contactTitle': 'Título de canales de contacto', layout: 'Distribución de la página', mapLabel: 'Texto del enlace al mapa',
+  map: 'Mapa de Google', 'map.enabled': 'Mostrar el mapa de Google', 'map.title': 'Título del mapa', openLabel: 'Texto del botón de Google Maps',
+  googleUrl: 'Enlace para abrir Google Maps', embedUrl: 'Enlace de inserción de Google Maps',
   photoPosition: 'Encuadre vertical del retrato', experienceTitle: 'Título de trayectoria', valuesTitle: 'Título del enfoque',
 };
 const slug = () => 'nuevo-' + crypto.randomUUID().slice(0,8);
@@ -58,6 +60,8 @@ const fieldKeywords: Record<string,string> = {
   'appearance.buttons': 'esquinas borde forma redondas cuadradas redondeado',
   'appearance.floatingWhatsapp': 'whatsapp flotante globo activar desactivar',
   'location.schedule': 'tabla horario horarios días horas atención',
+  publicDesigns: 'selector público temas prueba pruebas cambiar diseño activar desactivar visitantes',
+  'location.map.enabled': 'ocultar mostrar mapa ubicación concepción',
   'location.linkedin': 'linkedin link red social', 'location.nexo':'nexo abogados red abogado perfil',
   'about.image': 'foto retrato fotografía perfil sobre mi',
   'home.image': 'foto portada hero inicio imagen',
@@ -279,6 +283,15 @@ async function init(form: HTMLFormElement) {
     }
     input.id = id;
     input.name = fullPath;
+    if (key === 'publicDesigns' || key === 'embedUrl') {
+      const hint = make('small',key === 'publicDesigns'
+        ? 'Si lo desactivas, el sitio muestra solo el diseño publicado.'
+        : 'En Google Maps, abre Compartir → Insertar un mapa. Pega solo la dirección del mapa, que aparece en el atributo src.');
+      hint.className = 'field-hint';
+      hint.id = id + '-hint';
+      input.setAttribute('aria-describedby',hint.id);
+      group.append(hint);
+    }
     if (errorPaths.has(fullPath)) input.setAttribute('aria-invalid','true');
     input.addEventListener('input', () => {
       if (input instanceof HTMLInputElement && input.type === 'checkbox') assign(input.checked);

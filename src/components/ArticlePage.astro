@@ -4,6 +4,7 @@ import PublicHeader from './PublicHeader.astro';
 import ContactBand from './ContactBand.astro';
 import type { Site } from '../lib/model';
 import { officialOrigin } from '../lib/config';
+import { externalLinkAttributes } from '../lib/public-links';
 type Props = {site:Site; item?: Site['services'][number] | Site['news'][number]; kind:'noticias'|'servicios'};
 const {site,item,kind}=Astro.props;
 const kicker=kind === 'servicios' ? 'Servicios' : 'Noticias';
@@ -33,8 +34,8 @@ const structured = article ? {
       {article?.date && <time datetime={article.date}>{new Intl.DateTimeFormat('es-CL',{dateStyle:'long',timeZone:'UTC'}).format(new Date(article.date+'T00:00:00Z'))}</time>}
     </div>}
     {item?.image && <img src={item.image} alt={item.imageAlt} width="1000" height="620" />}
-    {item && item.content.split(/\n\s*\n/).filter(Boolean).map((paragraph) => <p>{inlineLinks(paragraph).map((part) => part.href ? <a href={part.href}>{part.text}</a> : part.text)}</p>)}
-    {item?.links.length ? <ul class="article-links">{item.links.map((link) => <li><a href={link.linkUrl}>{link.label}</a></li>)}</ul> : null}
+    {item && item.content.split(/\n\s*\n/).filter(Boolean).map((paragraph) => <p>{inlineLinks(paragraph).map((part) => part.href ? <a href={part.href} {...externalLinkAttributes(part.href)}>{part.text}</a> : part.text)}</p>)}
+    {item?.links.length ? <ul class="article-links">{item.links.map((link) => <li><a href={link.linkUrl} {...externalLinkAttributes(link.linkUrl)}>{link.label}</a></li>)}</ul> : null}
     <a class="text-link" href={`/${kind}/`}>Volver a {kind}</a>
   </article>
   {item && kind === 'servicios' && <ContactBand site={site} />}

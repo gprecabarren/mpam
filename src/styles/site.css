@@ -213,6 +213,12 @@ body:has([data-measurement]:not([hidden])) .floating-whatsapp { visibility: hidd
 .location-contact address { display: grid; margin-bottom: .7rem; font-style: normal; overflow-wrap: anywhere; }
 .location-contact img { margin-top: 1rem; width: 100%; aspect-ratio: 1.65; object-fit: cover; }
 [data-theme="riviera"] .location-panel { border-radius: .75rem; }
+.location-map { grid-column: 1 / -1; min-width: 0; padding: clamp(.65rem,2vw,1.25rem); border: 1px solid var(--line); border-top: 3px solid var(--detail); background: var(--paper); }
+.location-map-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .6rem 1.1rem; padding: .55rem .35rem .95rem; }
+.location-map-header h2 { font-size: clamp(1.45rem,2.7vw,2.15rem); }
+.location-map iframe { display: block; width: 100%; height: clamp(340px,47vw,530px); border: 1px solid var(--line); background: var(--soft); }
+[data-theme="riviera"] .location-map,[data-theme="riviera"] .location-map iframe { border-radius: .75rem; }
+[data-theme="tierra"] .location-map { border-top: 1px solid var(--line); border-left: 4px solid var(--detail); }
 .news-filters { display: flex; flex-wrap: wrap; gap: .55rem; margin-bottom: 1.6rem; }
 .news-filters a,.news-category { display: inline-flex; align-items: center; padding: .45rem .78rem; border: 1px solid var(--line); font-size: .88rem; text-decoration: none; }
 .news-filters a { min-height: 44px; }
