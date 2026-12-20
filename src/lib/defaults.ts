@@ -1,4 +1,5 @@
 import { opinionNav, siteSchema } from './model';
+import { editorialSeo } from './seo-editorial';
 import { feedbackDefaults, homePortrait, nexoProfile, newsIllustrations, portrait } from './site-options';
 const seo = (title: string, description: string) => ({ title, description });
 export const defaults = siteSchema.parse({
@@ -20,14 +21,14 @@ export const defaults = siteSchema.parse({
     ...homePortrait,
     sectionTitle: 'Áreas de práctica', sectionIntro: 'El alcance de cada asesoría se define a partir de los antecedentes y las necesidades de la consulta.',
     aboutLabel: 'Mi experiencia profesional', newsTitle: 'Noticias y orientación jurídica', contactTitle: 'Contacto y atención',
-    seo: seo('Abogada civil, de familia y tributaria en Chile', 'María Paz Aliaga Moscoso. Asesoría en derecho civil, de familia y tributario para clientes chilenos y extranjeros con asuntos en Chile.'),
+    seo: seo(editorialSeo.home.title,editorialSeo.home.description),
   },
-  servicesPage: { title: 'Servicios jurídicos en Chile', intro: 'Asesoría en derecho civil, de familia y tributario. Atención a personas y empresas con asuntos regidos por la legislación chilena.', seo: seo('Servicios jurídicos en Chile', 'Áreas de asesoría de María Paz Aliaga Moscoso: derecho civil, de familia y tributario en Chile.') },
-  newsPage: { title: 'Noticias y orientación jurídica', intro: 'Publicaciones sobre la preparación de consultas y temas de derecho chileno.', seo: seo('Noticias y orientación jurídica en Chile', 'Publicaciones sobre asesoría jurídica, derecho civil, de familia y tributario chileno.') },
+  servicesPage: { title: 'Servicios jurídicos en Chile', intro: 'Asesoría en derecho civil, de familia y tributario. Atención a personas y empresas con asuntos regidos por la legislación chilena.', seo: seo(editorialSeo.servicesPage.title,editorialSeo.servicesPage.description) },
+  newsPage: { title: 'Noticias y orientación jurídica', intro: 'Publicaciones sobre la preparación de consultas y temas de derecho chileno.', seo: seo(editorialSeo.newsPage.title,editorialSeo.newsPage.description) },
   about: {
     title: 'Sobre María Paz Aliaga Moscoso',
     intro: 'Soy María Paz Aliaga Moscoso, abogada titulada en 2023 y diplomada en Análisis y Planificación Tributaria por la Pontificia Universidad Católica de Chile. Desde Concepción asesoro a personas y empresas en derecho chileno, con experiencia en asuntos civiles y de familia. Atiendo en español e inglés.',
-    ...portrait, seo: seo('María Paz Aliaga Moscoso | Abogada en Concepción', 'Conoce la trayectoria de María Paz Aliaga Moscoso, abogada en Concepción con experiencia civil y de familia y un diplomado en Análisis y Planificación Tributaria.'),
+    ...portrait, seo: seo(editorialSeo.about.title,editorialSeo.about.description),
     experience: [
       { title: 'Asesoría y representación en Chile', text: 'Como abogada independiente asesoro y represento a personas y empresas en asuntos civiles. Mi experiencia incluye materias de familia y contratos, así como investigación jurisprudencial, revisión documental y redacción de escritos.' },
       { title: 'Diplomado y actualización tributaria', text: 'Terminé el Diplomado en Análisis y Planificación Tributaria de la Pontificia Universidad Católica de Chile en 2026. He complementado esta formación en actividades académicas de la Universidad de Chile y la Pontificia Universidad Católica de Valparaíso.' },
@@ -46,7 +47,7 @@ export const defaults = siteSchema.parse({
     locality: 'Concepción, Chile', address: '', hours: 'Horario de consultas previa coordinación',
     email: 'contacto.mpam@gmail.com', phone: '+56 9 8189 8466', whatsapp: '56981898466',
     maps: '', linkedin: 'https://www.linkedin.com/in/mpam/', nexo: nexoProfile, contactLabel: 'Escribir por WhatsApp',
-    seo: seo('Ubicación y contacto | Abogada en Concepción', 'Consulta los horarios referenciales y canales de atención de María Paz Aliaga Moscoso, abogada en Concepción para asuntos de derecho chileno.'),
+    seo: seo(editorialSeo.location.title,editorialSeo.location.description),
   },
   feedback: feedbackDefaults,
   services: [

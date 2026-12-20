@@ -37,6 +37,7 @@ export const locationLabels = {
 } as const;
 export const locationMap = {
   enabled: true,
+  showMapPreview: true,
   title: 'Concepción, Chile',
   openLabel: 'Abrir en Google Maps',
   googleUrl: 'https://www.google.com/maps/search/?api=1&query=Concepci%C3%B3n%2C%20Chile',
@@ -50,6 +51,11 @@ export const newsIllustrations = {
   'organizar-antecedentes-tributarios': { categoryId: 'tributario', image: '/images/antecedentes-tributarios.webp', imageAlt: 'Documentos financieros dispuestos para su revisión' },
 };
 export const feedbackPageDefaults = {
-  kicker: 'Opiniones', publicTitle: 'Opiniones publicadas', empty: 'Las opiniones y sugerencias aprobadas aparecerán aquí.',
+  kicker: 'Participación', publicTitle: 'Opiniones publicadas',
   seo: { title: 'Opiniones y sugerencias', description: 'Lee las opiniones publicadas sobre el sitio de María Paz Aliaga Moscoso o comparte una sugerencia.' },
+};
+export const feedbackFormDefaults = {
+  title: 'Enviar un comentario',
+  intro: 'Las opiniones y sugerencias pasan por revisión antes de publicarse.',
+  button: 'Enviar comentario',
 };

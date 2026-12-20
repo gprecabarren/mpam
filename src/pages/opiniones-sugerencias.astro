@@ -1,6 +1,5 @@
 ---
 import Public from '../layouts/Public.astro';
-import PublicHeader from '../components/PublicHeader.astro';
 import Feedback from '../components/Feedback.astro';
 import { loadContent } from '../lib/content';
 import { listFeedback } from '../lib/feedback';
@@ -18,11 +17,18 @@ const date = new Intl.DateTimeFormat('es-CL', {dateStyle:'long',timeZone:'Americ
 const pageUrl = (number: number) => number === 1 ? feedbackPath : feedbackPath + '?pagina=' + number;
 ---
 <Public site={site} {...site.opinions.seo} noIndex={!site.feedback.enabled || current !== 1 || site.opinions.seo.noIndex}>
-  <PublicHeader kicker={site.opinions.kicker} title={site.feedback.title} intro={site.feedback.intro} />
+  <section class="opinions-heading">
+    <div class="wrap">
+      <p class="eyebrow">{site.opinions.kicker}</p>
+      <h1>{site.feedback.title}</h1>
+      <p>{site.feedback.intro}</p>
+      {site.feedback.enabled && <a href="#enviar-opinion" class="button secondary">Escribir un comentario</a>}
+    </div>
+  </section>
   {site.feedback.enabled && <>
-    <section class="wrap section opinion-list">
+    {(unavailable || result.items.length || current > 1) && <section class="wrap section opinion-list">
       <h2>{site.opinions.publicTitle}</h2>
-      {unavailable ? <p>Las opiniones no están disponibles en este momento.</p> : !result.items.length ? <p>{site.opinions.empty}</p> :
+      {unavailable ? <p>Las opiniones no están disponibles en este momento.</p> : !result.items.length ? null :
         <ul>
           {result.items.map((item) => <li data-reveal>
             <div><strong>{item.author_name || 'Anónimo'}</strong><span>{item.category === 'opinion' ? 'Opinión' : 'Sugerencia'} · <time datetime={item.created_at}>{date.format(new Date(item.created_at))}</time></span></div>
@@ -33,7 +39,7 @@ const pageUrl = (number: number) => number === 1 ? feedbackPath : feedbackPath +
         {current > 1 && <a class="button secondary" href={pageUrl(current - 1)}>Anterior</a>}
         {result.hasNext && current < 500 && <a class="button secondary" href={pageUrl(current + 1)}>Siguiente</a>}
       </nav>}
-    </section>
-    <Feedback />
+    </section>}
+    <Feedback settings={site.opinions.form} />
   </>}
 </Public>

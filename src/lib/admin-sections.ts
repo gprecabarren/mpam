@@ -25,9 +25,14 @@ export const adminGroups: { label: string; sections: Section[] }[] = [
     { id: 'moderacion', title: 'Moderación', description: 'Revisa, aprueba o retira opiniones y sugerencias.', icon: 'M20 16H8l-4 4V4h16zm-11-6 2 2 4-4', keywords: 'bandeja comentarios pendientes aprobados publicados rechazados sugerencias opiniones aprobar moderar', keys: [] },
     { id: 'pagina-opiniones', title: 'Página de opiniones', description: 'Edita los textos y la visibilidad de la sección pública.', icon: 'M20 16H8l-4 4V4h16zm-12-7h8m-8 3h5', keywords: 'formulario comentarios sugerencias opiniones página pública activar desactivar', keys: ['feedback','opinions'] },
   ] },
+  { label: 'Agenda', sections: [
+    { id: 'reservas', title: 'Horarios y reservas', description: 'Publica horas disponibles y revisa las reservas y los pagos.', icon: 'M4 6h16v15H4z M8 3v6m8-6v6M4 11h16m-10 4h4m-2-2v4', keywords: 'calendario agenda horas disponibilidad ventas transacciones reservas cobro citas', keys: [] },
+    { id: 'agenda', title: 'Configuración de agenda', description: 'Edita el servicio, el precio, la duración y la visibilidad de la agenda.', icon: 'M4 7h16M4 17h16M8 4v6m8 4v6', keywords: 'desactivar activar precio monto clp mercado pago asesoría agenda instrucciones', keys: ['booking'] },
+  ] },
   { label: 'Configuración', sections: [
     { id: 'apariencia', title: 'Apariencia', description: 'Configura el tema, la tipografía, los colores y las animaciones.', icon: 'M12 3a9 9 0 1 0 0 18h1a1.5 1.5 0 0 0 1-2.6 1.5 1.5 0 0 1 1-2.6h2a4 4 0 0 0 4-4 9 9 0 0 0-9-8.8ZM7 11h.01M9 7h.01M14 7h.01m3 4h.01', keywords: 'diseño tema fuentes letras colores botones bordes movimiento', keys: ['theme','appearance','colors','animation','publicDesigns'] },
     { id: 'identidad', title: 'Identidad y menú', description: 'Edita el logotipo, la marca y la navegación del sitio.', icon: 'M4 5h16M4 12h16M4 19h16', keywords: 'marca logo monograma navegación encabezado pie de página menú', keys: ['brand','nav'] },
+    { id: 'redes', title: 'Redes sociales', description: 'Elige qué iconos aparecen en el menú y en el pie de página. Edita sus destinos en Ubicación y contacto.', icon: 'M6 12a3 3 0 1 0 0 .01m12-6a3 3 0 1 0 0 .01m0 12a3 3 0 1 0 0 .01M9 11l6-4m-6 6 6 4', keywords: 'whatsapp linkedin nexo redes iconos visibilidad encabezado header footer', keys: ['socials'] },
     { id: 'seo', title: 'SEO', description: 'Gestiona los títulos, descripciones e imágenes para buscadores y redes sociales.', icon: 'M4 5h16v14H4z M7 15l4-4 3 2 3-5', keywords: 'google palabras clave meta indexar posicionamiento buscadores seo', keys: ['seoSettings','privacySeo'] },
   ] },
 ];

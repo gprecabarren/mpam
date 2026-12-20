@@ -1,0 +1,36 @@
+---
+import { z } from 'zod';
+import Public from '../../layouts/Public.astro';
+import { loadContent } from '../../lib/content';
+import { bookingDate, bookingHour, getBooking, paymentsConfigured, reconcilePayment, type Booking } from '../../lib/booking';
+Astro.response.headers.set('Cache-Control','no-store');
+Astro.response.headers.set('Referrer-Policy','no-referrer');
+const {site}=await loadContent(Astro.url);
+const ref=z.uuid().safeParse(Astro.url.searchParams.get('ref'));
+let booking:Booking|null=null;
+if (ref.success && paymentsConfigured()) {
+  try {
+    booking=await getBooking(ref.data);
+    const payment=Astro.url.searchParams.get('payment_id') || '';
+    if (booking?.status==='held' && /^\d{1,25}$/.test(payment)) {
+      await reconcilePayment(payment,ref.data);
+      booking=await getBooking(ref.data);
+    }
+  } catch { /* The saved status remains visible. */ }
+}
+const confirmed=booking?.status==='paid';
+const waiting=booking?.status==='held' && Date.parse(booking.checkout_until)>Date.now();
+const title=confirmed ? 'Hora confirmada' : waiting ? 'Confirmación pendiente' : booking?.status==='review' ? 'Pago en revisión' : 'Reserva pendiente de confirmación';
+---
+<Public site={site} title={title} description="" noIndex measure={false}>
+  <section class="wrap section reading">
+    <h1>{title}</h1>
+    {confirmed && booking ? <p class="lead">{booking.offer} · {bookingDate.format(new Date(booking.starts_at))} a las {bookingHour.format(new Date(booking.starts_at))}, hora de Chile continental.</p> :
+      waiting ? <p class="lead">Si ya pagaste, actualiza el estado en unos instantes para comprobar tu reserva.</p> :
+      <p class="lead">Si Mercado Pago registró un cobro y tu hora aún no se confirma, contacta a MPAM antes de volver a pagar.</p>}
+    <div class="actions">
+      {waiting && ref.success && <a class="button" href={'/agendar/reserva/?ref='+ref.data}>Actualizar estado</a>}
+      <a class="button secondary" href="/ubicacion/">Ver contacto</a>
+    </div>
+  </section>
+</Public>

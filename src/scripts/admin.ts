@@ -14,6 +14,9 @@ const labels: Record<string,string> = {
   theme: 'Diseño publicado', publicDesigns: 'Permitir cambiar el diseño desde el sitio',
   appearance: 'Tipografía, botones y accesos', font: 'Tipografía de todo el sitio', buttons: 'Forma de los botones',
   floatingWhatsapp: 'Activar WhatsApp flotante', floatingLabel: 'Texto accesible del WhatsApp flotante',
+  socials: 'Visibilidad de los iconos', 'socials.header': 'Menú superior', 'socials.footer': 'Pie de página',
+  'header.whatsapp': 'Mostrar WhatsApp', 'header.linkedin': 'Mostrar LinkedIn', 'header.nexo': 'Mostrar NexoAbogados',
+  'footer.whatsapp': 'Mostrar WhatsApp', 'footer.linkedin': 'Mostrar LinkedIn', 'footer.nexo': 'Mostrar NexoAbogados',
   animation: 'Animaciones al desplazarse', canvas: 'Fondo general', accent: 'Acento',
   surface: 'Fondo de tarjetas y paneles', ink: 'Color principal del texto', button: 'Fondo de botones principales', buttonText: 'Texto de botones principales',
   colors: 'Colores personalizados', brand: 'Identidad', nav: 'Menú público', href: 'Ruta', visible: 'Visible',
@@ -27,6 +30,7 @@ const labels: Record<string,string> = {
   noIndex: 'Ocultar esta página de los buscadores', robotsIndex: 'Permitir indexación del sitio', appendBrand: 'Añadir el nombre de la marca a los títulos',
   shareImage: 'Imagen al compartir en redes sociales',
   servicesPage: 'Página de servicios', services: 'Servicios', newsPage: 'Página de noticias', news: 'Publicaciones',
+  'servicesPage.image': 'Ilustración de la página de servicios', showHours: 'Mostrar horario de consultas en Inicio',
   about: 'Perfil profesional', experience: 'Trayectoria', values: 'Propuestas de valor', location: 'Ubicación y contacto',
   locality: 'Cobertura', address: 'Dirección', hours: 'Horario', email: 'Correo público', phone: 'Teléfono',
   whatsapp: 'Número de WhatsApp con código de país', maps: 'Enlace al mapa', linkedin: 'Enlace de LinkedIn',
@@ -34,12 +38,15 @@ const labels: Record<string,string> = {
   contactLabel: 'Etiqueta del botón de WhatsApp', slug: 'Ruta corta', summary: 'Resumen', content: 'Contenido',
   date: 'Fecha de publicación', published: 'Publicada', text: 'Descripción',
   categories: 'Categorías de publicaciones', categoryId: 'Categoría de la publicación', links: 'Hipervínculos adicionales', linkUrl: 'Destino del enlace',
-  opinions: 'Página pública de opiniones', publicTitle: 'Título de opiniones publicadas', empty: 'Mensaje cuando no hay opiniones',
+  opinions: 'Página pública de opiniones', publicTitle: 'Título de opiniones publicadas',
+  form: 'Formulario', 'form.title': 'Título del formulario', 'form.intro': 'Introducción del formulario', 'form.button': 'Texto del botón de envío',
   schedule: 'Filas de la tabla de horarios', day: 'Día o rango de días', time: 'Horario', note: 'Modalidad o nota', scheduleTitle: 'Título de la tabla',
   scheduleNote: 'Texto junto a la tabla', dayLabel: 'Encabezado de días', timeLabel: 'Encabezado de horario', noteLabel: 'Encabezado de modalidad',
   'location.contactTitle': 'Título de canales de contacto', layout: 'Distribución de la página', mapLabel: 'Texto del enlace al mapa',
   map: 'Tarjeta de la ciudad', 'map.enabled': 'Mostrar enlace a Google Maps', 'map.title': 'Ciudad o título de la tarjeta', openLabel: 'Texto del botón de Google Maps',
-  googleUrl: 'Enlace para abrir Google Maps',
+  googleUrl: 'Enlace para abrir Google Maps', showMapPreview: 'Mostrar vista compacta del mapa',
+  booking: 'Agenda', 'booking.enabled': 'Activar las reservas públicas', offer: 'Nombre de la consulta',
+  price: 'Precio en pesos chilenos (CLP)', duration: 'Duración sugerida para horarios nuevos (minutos)', instructions: 'Indicaciones para la consulta',
   photoPosition: 'Encuadre vertical del retrato', experienceTitle: 'Título de trayectoria', valuesTitle: 'Título del enfoque',
 };
 const slug = () => 'nuevo-' + crypto.randomUUID().slice(0,8);
@@ -54,7 +61,7 @@ const templates: Record<string, () => Data> = {
   values: () => ({ title: '', text: '' }),
 };
 const arrayLimits: Record<string, number> = { services: 30, news: 100, categories: 40, experience: 25, values: 25, links: 20, schedule: 14 };
-const multiline = new Set(['intro','summary','content','footer','sectionIntro','text','scheduleNote','empty','description']);
+const multiline = new Set(['intro','summary','content','footer','sectionIntro','text','scheduleNote','instructions','description']);
 const fieldKeywords: Record<string,string> = {
   'appearance.font': 'fuente fuentes letras letra arial tipografía',
   'appearance.buttons': 'esquinas borde forma redondas cuadradas redondeado',
@@ -98,6 +105,7 @@ async function init(form: HTMLFormElement) {
   const description = document.querySelector<HTMLParagraphElement>('#workspace-description')!;
   const overview = document.querySelector<HTMLElement>('#workspace-overview')!;
   const inbox = document.querySelector<HTMLElement>('[data-inbox]')!;
+  const bookingAdmin = document.querySelector<HTMLElement>('[data-booking-admin]')!;
   const menu = document.querySelector<HTMLButtonElement>('[data-workspace-menu]')!;
   const search = document.querySelector<HTMLInputElement>('#editor-search')!;
   const searchPanel = search.closest('.workspace-search')!;
@@ -496,7 +504,7 @@ async function init(form: HTMLFormElement) {
         box.append(make('summary',title),field(entry.seo,[...path,'seo'],(value) => { entry.seo = value; edited(); }));
         fields.append(box);
       };
-      for (const key of ['home','servicesPage','newsPage','location','about','opinions']) {
+      for (const key of ['home','servicesPage','newsPage','location','about','opinions','booking']) {
         renderSeo(site[key] as Data,[key],labelFor([key]));
       }
       for (const key of ['services','news']) {
@@ -508,11 +516,13 @@ async function init(form: HTMLFormElement) {
   function navigate(id: string, moveFocus = false, updateAddress = true) {
     const next = adminSections.find((section) => section.id === id) ?? adminSections[0];
     const openModeration = next.id === 'moderacion' && inbox.hidden;
+    const openBooking = next.id === 'reservas' && bookingAdmin.hidden;
     active = next;
     title.textContent = active.title;
     description.textContent = active.description;
     overview.hidden = active.id !== 'resumen';
     inbox.hidden = active.id !== 'moderacion';
+    bookingAdmin.hidden = active.id !== 'reservas';
     form.hidden = !active.keys.length;
     for (const link of sectionMenu.querySelectorAll<HTMLAnchorElement>('[data-section-link]')) {
       if (link.dataset.sectionLink === active.id) link.setAttribute('aria-current','page');
@@ -523,6 +533,7 @@ async function init(form: HTMLFormElement) {
     updateSave();
     renderFields();
     if (openModeration) inbox.dispatchEvent(new Event('moderation:open'));
+    if (openBooking) bookingAdmin.dispatchEvent(new Event('booking:open'));
     if (moveFocus) {
       title.focus({preventScroll:true});
       window.scrollTo({top:0});

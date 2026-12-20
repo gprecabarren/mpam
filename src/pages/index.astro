@@ -9,9 +9,16 @@ const {site}=await loadContent(Astro.url);
 const {home,location,about,brand}=site;
 const news=site.news.filter((item)=>item.published).slice(0,3);
 const sameAs=[location.linkedin,location.nexo].filter(Boolean);
-const person={'@context':'https://schema.org','@type':'Person',name:brand.name,jobTitle:brand.caption,url:officialOrigin(),...(sameAs.length && {sameAs}),knowsLanguage:['es','en'],knowsAbout:site.services.map((x)=>x.title)};
+const origin = officialOrigin();
+const authorId = origin + '/sobre-mi/#abogada';
+const person={'@id':authorId,'@type':'Person',name:brand.name,jobTitle:brand.caption,url:origin+'/sobre-mi/',...(sameAs.length && {sameAs}),knowsLanguage:['es','en'],knowsAbout:site.services.map((x)=>x.title)};
+const structured = { '@context':'https://schema.org','@graph':[
+  {'@type':'WebSite',url:origin+'/',name:brand.name,alternateName:'MPAM'},
+  person,
+  ...site.services.map((service) => ({ '@type':'Service',name:service.title,description:service.summary,url:origin+'/servicios/'+service.slug+'/',provider:{'@id':authorId},areaServed:{'@type':'Country',name:'Chile'} })),
+] };
 ---
-<Public site={site} {...home.seo} structured={person}>
+<Public site={site} {...home.seo} structured={structured}>
   <section class="hero">
     <div class="wrap hero-grid">
       <div class="hero-copy">

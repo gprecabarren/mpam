@@ -128,6 +128,16 @@
 .inbox-state[data-state="approved"] { background: #e0eddf; color: #355331; }
 .inbox-state[data-state="rejected"] { background: #f3e2e3; color: #772e39; }
 .workspace .inbox-filter { margin-top: 0; }
+.booking-admin { display: grid; gap: 1rem; }
+.booking-admin[hidden] { display: none; }
+.booking-admin > p { margin: 0; color: var(--workspace-muted); }
+.booking-admin-slot, .booking-admin-list { padding: clamp(.85rem,2.5vw,1.5rem); border: 1px solid var(--workspace-line); border-radius: var(--workspace-radius); background: var(--workspace-paper); min-width: 0; }
+.booking-admin-slot { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr)); gap: .8rem; }
+.booking-admin-slot h2, .booking-admin-slot > :is(label,div:last-child) { grid-column: 1 / -1; }
+.booking-admin :is(h2,.field) { margin: 0; }
+.booking-admin-list ul { padding: 0; list-style: none; }
+.booking-admin-list li { padding: .7rem 0; border-bottom: 1px solid var(--workspace-line); overflow-wrap: anywhere; }
+.booking-admin-list li button { margin-top: .45rem; }
 @media (max-width: 780px) {
   .workspace { display: block; }
   .workspace-sidebar { position: relative; height: auto; overflow: visible; }

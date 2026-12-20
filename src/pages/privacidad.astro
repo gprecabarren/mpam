@@ -21,8 +21,13 @@ const { site } = await loadContent(Astro.url);
       <p>Si envías una opinión o sugerencia, tu nombre y mensaje quedan disponibles para revisión. Si se aprueba, el nombre y el texto se muestran públicamente. Para prevenir abusos, el formulario usa reCAPTCHA de Google. Evita incluir datos de terceros, documentos o información confidencial de tu caso.</p>
     </section>
     <section>
+      <h2>Reservas y pagos</h2>
+      <p>Cuando solicitas una hora, guardamos tu nombre, correo, horario elegido y estado del pago para gestionar la reserva. Mercado Pago procesa el cobro desde su sitio. Los datos de tu tarjeta se ingresan directamente en Mercado Pago. La agenda usa reCAPTCHA para prevenir reservas automatizadas.</p>
+    </section>
+    <section>
       <h2>Servicios externos y consultas</h2>
       <p>Los servicios externos, como WhatsApp, LinkedIn y Google Maps, aplican sus propias políticas de privacidad cuando ingresas a ellos.</p>
+      <p>Cuando se muestra la vista del mapa, sus datos cartográficos se cargan desde OpenStreetMap.</p>
       {site.location.email && <p>Para consultas de privacidad, escribe a <a href={'mailto:' + site.location.email}>{site.location.email}</a>.</p>}
     </section>
   </div>

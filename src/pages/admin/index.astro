@@ -2,10 +2,12 @@
 import { authConfigured, denyCache, editor } from '../../lib/auth';
 import { emailAuthConfigured } from '../../lib/email-auth';
 import { adminGroups } from '../../lib/admin-sections';
+import BookingAdmin from '../../components/BookingAdmin.astro';
 import '../../styles/admin.css';
 import '../../styles/admin-workspace.css';
 
 denyCache(Astro);
+Astro.response.headers.set('X-Robots-Tag','noindex, nofollow');
 const email = await editor(Astro);
 const enabled = authConfigured();
 const emailEnabled = emailAuthConfigured();
@@ -23,7 +25,7 @@ const emailSent = Astro.url.searchParams.get('correo') === 'enviado';
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex,nofollow" />
-    <title>Panel de edición | MPAM</title>
+    <title>Panel de administrador | MPAM</title>
   </head>
   <body>
     {email ? (
@@ -33,7 +35,7 @@ const emailSent = Astro.url.searchParams.get('correo') === 'enviado';
           <div class="workspace-brand">
             <a href="#resumen" data-section-link="resumen">
               <img src="/images/monograma.svg" width="37" height="37" alt="" />
-              <span><strong>MPAM</strong><small>Panel de edición</small></span>
+              <span><strong>MPAM</strong><small>Panel de administrador</small></span>
             </a>
             <button class="workspace-menu" type="button" data-workspace-menu aria-controls="workspace-navigation" aria-expanded="false">Secciones <span aria-hidden="true">⌄</span></button>
           </div>
@@ -104,6 +106,7 @@ const emailSent = Astro.url.searchParams.get('correo') === 'enviado';
                 <button type="button" data-inbox-next hidden>Anteriores</button>
               </div>
             </section>
+            <BookingAdmin />
             <form id="editor" hidden>
               <div id="editor-fields" aria-label="Campos editables"></div>
             </form>
@@ -115,7 +118,7 @@ const emailSent = Astro.url.searchParams.get('correo') === 'enviado';
         <a class="access-brand" href="/"><img src="/images/monograma.svg" width="34" height="34" alt="" /> María Paz Aliaga</a>
         <div class="access-art" aria-hidden="true"><div><img src="/images/monograma.svg" alt="" width="128" height="128" /></div></div>
         <section class="access-card" aria-labelledby="access-title">
-          <h1 id="access-title">Panel de edición</h1>
+          <h1 id="access-title">Panel de administrador</h1>
           <p>Accede para administrar el contenido, el diseño y las opiniones de MPAM.</p>
           {message && <p class="access-error" role="alert">{message}</p>}
           {emailSent && <p class="access-notice" role="status">Enviamos un enlace a tu correo. Ábrelo en el mismo navegador.</p>}
@@ -140,5 +143,6 @@ const emailSent = Astro.url.searchParams.get('correo') === 'enviado';
     )}
     <script src="../../scripts/admin.ts"></script>
     <script src="../../scripts/feedback-inbox.ts"></script>
+    <script src="../../scripts/booking-admin.ts"></script>
   </body>
 </html>

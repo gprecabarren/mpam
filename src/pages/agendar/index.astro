@@ -1,0 +1,76 @@
+---
+import Public from '../../layouts/Public.astro';
+import PublicHeader from '../../components/PublicHeader.astro';
+import { loadContent } from '../../lib/content';
+import { availableSlots, bookingCaptchaAction, bookingDate, bookingDay, bookingHour, checkoutConfigured, pesos, type Slot } from '../../lib/booking';
+import { bookingHoldMinutes, bookingPath } from '../../lib/booking-options';
+import { captchaSiteKey } from '../../lib/captcha';
+const {site}=await loadContent(Astro.url);
+Astro.response.headers.set('Cache-Control','private, no-store');
+const {booking}=site;
+const ready = booking.enabled && !!booking.price && checkoutConfigured(Astro.url);
+let slots:Slot[] = [];
+let unavailable = false;
+if (ready) {
+  try { slots=await availableSlots(); } catch { unavailable=true; }
+}
+const days = new Map<string,Slot[]>();
+for (const slot of slots) {
+  const day=bookingDay.format(new Date(slot.starts_at));
+  const hours=days.get(day) || [];
+  hours.push(slot);
+  days.set(day,hours);
+}
+const requested=Astro.url.searchParams.get('dia') || '';
+const day=days.has(requested) ? requested : (days.keys().next().value || '');
+const current=days.get(day) || [];
+const errors:Record<string,string>={
+  cerrado:'La agenda está cerrada en este momento.',
+  datos:'Completa tu nombre, correo y horario.',
+  captcha:'Completa la verificación de seguridad antes de continuar.',
+  horario:'Ese horario ya no está disponible o alcanzaste el límite de reservas pendientes. Elige otra hora o espera unos minutos.',
+  pago:'No pudimos abrir Mercado Pago. Intenta nuevamente.',
+};
+const errorCode=Astro.url.searchParams.get('error') || '';
+const message=Object.hasOwn(errors,errorCode) ? errors[errorCode] : '';
+const key=ready && captchaSiteKey(Astro.url);
+---
+<Public site={site} {...booking.seo} noIndex={!ready || !!requested || booking.seo.noIndex} measure={false}>
+  <PublicHeader kicker="Agenda" title={booking.title} intro={booking.intro} />
+  <section class="wrap section booking-grid">
+    <aside class="location-panel">
+      <h2>{booking.offer}</h2>
+      {booking.price && <p class="booking-price">{pesos.format(Number(booking.price))} CLP</p>}
+      <p>Hora de Chile continental.</p>
+      {booking.instructions && <p class="booking-instructions">{booking.instructions}</p>}
+      {ready && <p class="booking-instructions">Tu horario se mantiene por {bookingHoldMinutes} minutos para completar el pago.</p>}
+    </aside>
+    <div class="location-panel booking-panel">
+      <h2>Horarios disponibles</h2>
+      {message && <p class="booking-error" role="alert">{message}</p>}
+      {!ready || unavailable ? <p>La reserva en línea no está disponible en este momento. Puedes consultar por los canales de contacto.</p>
+       : !current.length ? <p>Por ahora no hay horas disponibles. Puedes volver a revisar más adelante.</p> :
+        <>
+          <form class="booking-day" method="get" action={bookingPath}>
+            <label for="booking-day">Día</label>
+            <select name="dia" id="booking-day">
+              {[...days].map(([key,hours])=><option value={key} selected={key===day}>{bookingDate.format(new Date(hours[0].starts_at))}</option>)}
+            </select>
+            <button class="button secondary" type="submit">Ver horas</button>
+          </form>
+          <form class="booking-form" method="post" action="/api/booking/checkout/" data-nosnippet>
+            <input type="hidden" name="day" value={day} />
+            <fieldset><legend>Elige un horario</legend><div class="booking-hours">
+              {current.map(slot=><label><input type="radio" name="slot" value={slot.id} required /><span>{bookingHour.format(new Date(slot.starts_at))}–{bookingHour.format(new Date(slot.ends_at))}</span></label>)}
+            </div></fieldset>
+            <div class="feedback-field"><label for="booking-name">Nombre</label><input id="booking-name" name="name" autocomplete="name" minlength="2" maxlength="100" required /></div>
+            <div class="feedback-field"><label for="booking-email">Correo</label><input id="booking-email" name="email" type="email" autocomplete="email" maxlength="160" required /></div>
+            {key && <div class="captcha-row"><div class="g-recaptcha" data-sitekey={key} data-action={bookingCaptchaAction}></div></div>}
+            <button type="submit" class="button">Continuar a Mercado Pago</button>
+            <p>Consulta la <a href="/privacidad/">política de privacidad</a>.</p>
+          </form>
+        </>}
+    </div>
+  </section>
+  {key && current.length>0 && <script is:inline async defer src="https://www.google.com/recaptcha/enterprise.js?hl=es"></script>}
+</Public>

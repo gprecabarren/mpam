@@ -4,6 +4,7 @@ import { officialOrigin, setting } from '../lib/config';
 import { themeIds } from '../lib/themes';
 import { fonts } from '../lib/site-options';
 import { feedbackPath } from '../lib/model';
+import { bookingPath } from '../lib/booking-options';
 import { newTab } from '../lib/public-links';
 import SocialLinks from '../components/SocialLinks.astro';
 import SocialIcon from '../components/SocialIcon.astro';
@@ -11,11 +12,11 @@ import ContactDetails from '../components/ContactDetails.astro';
 import DesignPicker from '../components/DesignPicker.astro';
 import Measurement from '../components/Measurement.astro';
 import '../styles/site.css';
-interface Props { site: Site; title: string; description: string; canonical?: string; image?: string; shareImage?: string; structured?: object; noIndex?: boolean }
-const {site,title,description,canonical,image,shareImage,structured,noIndex} = Astro.props;
+interface Props { site: Site; title: string; description: string; canonical?: string; image?: string; shareImage?: string; structured?: object; noIndex?: boolean; measure?: boolean }
+const {site,title,description,canonical,image,shareImage,structured,noIndex,measure=true} = Astro.props;
 const origin = officialOrigin();
 const tagManagerId = setting('MPAM_GTM_ID');
-const hasMeasurement = Astro.url.origin === origin && /^GTM-[A-Z0-9]+$/.test(tagManagerId);
+const hasMeasurement = measure && Astro.url.origin === origin && /^GTM-[A-Z0-9]+$/.test(tagManagerId);
 const path = Astro.url.pathname;
 const link = canonical || new URL(path,origin).href;
 const brandTitle = !site.seoSettings.appendBrand || title.includes(site.brand.name) ? title : [title,site.brand.name].filter(Boolean).join(' | ');
@@ -24,7 +25,7 @@ const location = site.location;
 const whatsapp = location.whatsapp ? 'https://wa.me/' + location.whatsapp : '';
 const themeStyle = ['--site-font:' + fonts[site.appearance.font][1],
   ...Object.entries(site.colors).filter(([,value]) => value).map(([key,value]) => '--brand-' + key + ':' + value)].join(';');
-const nav = site.nav.filter((item) => item.visible && (item.href !== feedbackPath || site.feedback.enabled));
+const nav = site.nav.filter((item) => item.visible && (item.href !== feedbackPath || site.feedback.enabled) && (item.href !== bookingPath || site.booking.enabled));
 const schema = structured ? JSON.stringify(structured).replaceAll('<','\\u003c') : '';
 ---
 <!doctype html>
@@ -59,7 +60,7 @@ const schema = structured ? JSON.stringify(structured).replaceAll('<','\\u003c')
   <body>
     <a class="skip" href="#contenido">Saltar al contenido</a>
     <header class="top">
-      <div class="wrap top-inner">
+      <div class="wrap top-inner" data-nosnippet>
         <a class="brand" href="/" aria-label={site.brand.name + ' · Inicio'}>
           {site.brand.logo && <img src={site.brand.logo} alt={site.brand.logoAlt} width="48" height="48" />}
           <span><strong>{site.brand.name}</strong>{site.brand.caption && <small>{site.brand.caption}</small>}</span>
@@ -67,14 +68,14 @@ const schema = structured ? JSON.stringify(structured).replaceAll('<','\\u003c')
         <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-menu">Menú</button>
         <nav class="main-menu" id="main-menu" aria-label="Navegación principal">
           {nav.map((item) => <a href={item.href} aria-current={path === item.href || (item.href !== '/' && path.startsWith(item.href)) ? 'page' : undefined}>{item.label}</a>)}
-          {whatsapp && <a class="nav-contact" href={whatsapp} {...newTab}><SocialIcon network="whatsapp" />WhatsApp</a>}
+          <SocialLinks location={location} visible={site.socials.header} iconsOnly />
         </nav>
       </div>
       {site.publicDesigns && <DesignPicker theme={site.theme} />}
     </header>
     <main id="contenido"><slot /></main>
     <footer>
-      <div class="wrap footer-grid">
+      <div class="wrap footer-grid" data-nosnippet>
         <div><a class="brand footer-brand" href="/">
           {site.brand.logo && <img src={site.brand.logo} alt="" width="42" height="42" loading="lazy" />}
           <span><strong>{site.brand.name}</strong><small>{site.brand.caption}</small></span>
@@ -86,13 +87,13 @@ const schema = structured ? JSON.stringify(structured).replaceAll('<','\\u003c')
         </ul></div>
         <div><h2>Contacto</h2>
           <ContactDetails location={location} />
-          <SocialLinks location={location} />
-          {location.hours && <p>{location.hours}</p>}
+          <SocialLinks location={location} visible={site.socials.footer} />
+          {location.hours && (path !== '/' || site.home.showHours) && <p>{location.hours}</p>}
         </div>
       </div>
-      <div class="wrap footer-bottom"><span>© {site.brand.name}</span><a href="/admin/">Panel de edición</a></div>
+      <div class="wrap footer-bottom" data-nosnippet><span>© {site.brand.name}</span><a href="/admin/" rel="nofollow">Panel de administrador</a></div>
     </footer>
-    {whatsapp && site.appearance.floatingWhatsapp && <a class="floating-whatsapp" href={whatsapp} {...newTab} aria-label={site.appearance.floatingLabel || 'Escribir por WhatsApp'} title={site.appearance.floatingLabel || 'Escribir por WhatsApp'}><SocialIcon network="whatsapp" /></a>}
+    {whatsapp && site.appearance.floatingWhatsapp && <div data-nosnippet><a class="floating-whatsapp" href={whatsapp} {...newTab} aria-label={site.appearance.floatingLabel || 'Escribir por WhatsApp'} title={site.appearance.floatingLabel || 'Escribir por WhatsApp'}><SocialIcon network="whatsapp" /></a></div>}
     {hasMeasurement && <Measurement containerId={tagManagerId} />}
     <script>
       const btn = document.querySelector<HTMLButtonElement>('.menu-toggle');

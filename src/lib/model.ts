@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { themeIds } from './themes';
-import { aboutLabels, appearanceDefaults, feedbackDefaults, feedbackPageDefaults, fontIds, homePortrait, locationLabels, locationMap, nexoProfile, newsCategories, seoDefaults } from './site-options';
+import { bookingDefaults, bookingNav, bookingPath } from './booking-options';
+import { aboutLabels, appearanceDefaults, feedbackDefaults, feedbackFormDefaults, feedbackPageDefaults, fontIds, homePortrait, locationLabels, locationMap, nexoProfile, newsCategories, seoDefaults } from './site-options';
 
 const theme = z.union([
   z.enum(themeIds),
@@ -19,9 +20,10 @@ const url = z.string().max(1000).refine((s) => !s || https(s), 'Usa un enlace HT
 const seo = z.object({ title: short, description: short, shareImage: image.default(''), noIndex: z.boolean().default(false) });
 export const baseRoutes = ['/','/servicios/','/noticias/','/ubicacion/','/sobre-mi/'] as const;
 export const feedbackPath = '/opiniones-sugerencias/';
-export const routes = [...baseRoutes, feedbackPath] as const;
+export const routes = [...baseRoutes, feedbackPath, bookingPath] as const;
 export const opinionNav = { href: feedbackPath, label: 'Opiniones', visible: true } as const;
 const navigation = z.object({ href: z.enum(routes), label: short, visible: z.boolean() });
+const socialToggles = z.object({ whatsapp: z.boolean().default(true), linkedin: z.boolean().default(true), nexo: z.boolean().default(true) }).prefault({});
 const link = z.object({ label: short.min(1), linkUrl: z.string().max(1000).refine((s) => /^\/(?![/\\])[\w./%?#=&-]*$/.test(s) || https(s), 'Usa una ruta local o un enlace HTTPS') });
 const service = z.object({ slug, title: short, summary: body, content: body, image, imageAlt: short, seo, links: z.array(link).max(20).default([]) });
 const news = service.extend({ date: z.iso.date().or(z.literal('')), published: z.boolean(), categoryId: slug.or(z.literal('')).default('') });
@@ -30,19 +32,28 @@ const document = z.object({ title: short, intro: body, seo });
 const unique = (items: { slug: string }[]) => new Set(items.map(({ slug }) => slug)).size === items.length;
 export const siteSchema = z.object({
   version: z.literal(2).default(2),
+  seoRevision: z.literal(1).default(1),
   theme, animation: z.boolean(), publicDesigns: z.boolean().default(true),
   appearance: z.object({ font: z.enum(fontIds), buttons: z.enum(['theme','square','round']), floatingWhatsapp: z.boolean(), floatingLabel: short }).default(appearanceDefaults),
   seoSettings: z.object({ appendBrand: z.boolean(), shareImage: image, robotsIndex: z.boolean() }).default(seoDefaults),
   privacySeo: seo.prefault({ title: 'Privacidad', description: 'Información sobre la medición de visitas, las preferencias del navegador y los canales de contacto de MPAM.' }),
   colors: z.object({ canvas: color, accent: color, surface: color.default(''), ink: color.default(''), button: color.default(''), buttonText: color.default('') }),
   brand: z.object({ name: short, caption: short, logo: image, logoAlt: short, footer: body }),
-  nav: z.array(navigation).length(6).refine((items) => new Set(items.map(({href}) => href)).size === 6),
+  nav: z.array(navigation)
+    .transform((items) => items.some(({href}) => href === bookingPath) ? items : [...items, bookingNav])
+    .refine((items) => items.length === routes.length && new Set(items.map(({href}) => href)).size === routes.length),
+  socials: z.object({ header: socialToggles, footer: socialToggles }).prefault({}),
+  booking: document.extend({
+    enabled: z.boolean(), offer: short.min(1), price: z.string().regex(/^(?:[1-9][0-9]{2,6})?$/, 'Ingresa un monto en pesos, sin puntos ni símbolos'),
+    duration: z.string().regex(/^(?:[1-9][0-9]|1[0-7][0-9]|180)$/, 'Ingresa una duración de 10 a 180 minutos'), instructions: body,
+  }).prefault(bookingDefaults),
   home: z.object({
     kicker: short, title: short, intro: body, primary: short, secondary: short, image, imageAlt: short,
     portrait: image.default(homePortrait.portrait), portraitAlt: short.default(homePortrait.portraitAlt),
     sectionTitle: short, sectionIntro: body, aboutLabel: short, newsTitle: short, contactTitle: short, seo,
+    showHours: z.boolean().default(false),
   }),
-  servicesPage: document, newsPage: document,
+  servicesPage: document.extend({ image: image.default('/images/servicios-ilustracion.webp'), imageAlt: short.default('') }), newsPage: document,
   about: document.extend({
     image, imageAlt: short, kicker: short.default(aboutLabels.kicker), photoPosition: z.enum(['top','center','bottom']).default('center'),
     experienceTitle: short.default(aboutLabels.experienceTitle), valuesTitle: short.default(aboutLabels.valuesTitle),
@@ -56,12 +67,12 @@ export const siteSchema = z.object({
     scheduleNote: body.default(locationLabels.scheduleNote), dayLabel: short.default(locationLabels.dayLabel),
     timeLabel: short.default(locationLabels.timeLabel), noteLabel: short.default(locationLabels.noteLabel),
     contactTitle: short.default(locationLabels.contactTitle), mapLabel: short.default(locationLabels.mapLabel),
-    map: z.object({ enabled: z.boolean(), title: short, openLabel: short, googleUrl: url }).default(locationMap),
+    map: z.object({ enabled: z.boolean(), showMapPreview: z.boolean().default(true), title: short, openLabel: short, googleUrl: url }).default(locationMap),
     schedule: z.array(z.object({ day: short, time: short, note: short })).max(14).default(() => locationLabels.schedule.map((row) => ({...row}))),
     layout: z.enum(['split','stacked']).default('split'), image: image.default(''), imageAlt: short.default(''),
   }),
   feedback: z.object({ enabled: z.boolean(), title: short, intro: body }).default(feedbackDefaults),
-  opinions: z.object({ kicker: short, publicTitle: short, empty: body, seo }).prefault(feedbackPageDefaults),
+  opinions: z.object({ kicker: short, publicTitle: short, seo, form: z.object({ title: short, intro: body, button: short }).default(feedbackFormDefaults) }).prefault(feedbackPageDefaults),
   categories: z.array(category).max(40).refine(unique, 'Evita repetir las rutas de categorías').refine((items) => new Set(items.map((item) => item.id)).size === items.length).default(newsCategories),
   services: z.array(service).max(30).refine(unique, 'Evita repetir las rutas de servicios'),
   news: z.array(news).max(100).refine(unique, 'Evita repetir las rutas de noticias'),

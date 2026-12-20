@@ -1,0 +1,27 @@
+import type { APIRoute } from 'astro';
+import { bookingCaptchaAction, bookingInput, checkoutConfigured, createCheckout } from '../../../lib/booking';
+import { verifyCaptcha } from '../../../lib/captcha';
+import { bookingPath } from '../../../lib/booking-options';
+import { loadContent } from '../../../lib/content';
+import { json, sameOrigin } from '../../../lib/auth';
+
+export const POST: APIRoute = async (ctx) => {
+  if (!sameOrigin(ctx)) return json({message:'Origen no permitido.'},403);
+  const reject = (code:string, day='') => ctx.redirect(bookingPath+'?error='+code+(day ? '&dia='+day : ''),303);
+  try {
+    if (!ctx.request.headers.get('content-type')?.startsWith('application/x-www-form-urlencoded')) return reject('datos');
+    const raw = await ctx.request.text();
+    if (raw.length > 10000) return reject('datos');
+    const body = new URLSearchParams(raw);
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(body.get('day') || '') ? body.get('day')! : '';
+    const input = bookingInput.safeParse(Object.fromEntries(body));
+    if (!input.success) return reject('datos',day);
+    const {site} = await loadContent(ctx.url,true);
+    if (!site.booking.enabled || !site.booking.price || !checkoutConfigured(ctx.url)) return reject('cerrado',day);
+    if (!await verifyCaptcha(ctx.url,body.get('g-recaptcha-response') || '',bookingCaptchaAction)) return reject('captcha',day);
+    const url = await createCheckout(input.data,site.booking.offer,Number(site.booking.price));
+    return url ? ctx.redirect(url,303) : reject('horario',day);
+  } catch {
+    return reject('pago');
+  }
+};

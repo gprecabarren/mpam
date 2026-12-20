@@ -7,7 +7,7 @@ const {location} = site;
 ---
 <section class="contact-band" data-reveal>
   <div class="wrap contact-inner">
-    <div><h2>{site.home.contactTitle}</h2>{location.hours && <p>{location.hours}</p>}</div>
+    <div><h2>{site.home.contactTitle}</h2>{location.hours && (Astro.url.pathname !== '/' || site.home.showHours) && <p>{location.hours}</p>}</div>
     <div class="actions">
       {location.whatsapp && <a class="button" href={'https://wa.me/'+location.whatsapp} {...newTab}><SocialIcon network="whatsapp" />{location.contactLabel}</a>}
       <a class="button secondary" href="/ubicacion/">Ver ubicación y contacto</a>

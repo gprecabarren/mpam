@@ -1,6 +1,9 @@
 ---
 import { captchaAction, captchaSiteKey } from '../lib/captcha';
 import { localEditor } from '../lib/config';
+import type { Site } from '../lib/model';
+interface Props { settings: Site['opinions']['form'] }
+const { settings } = Astro.props;
 const notices = new Map([
   ['enviada', 'Gracias. Tu comentario quedó pendiente de revisión.'],
   ['invalida', 'Completa tu nombre, el tipo de comentario y un mensaje de 10 a 1200 caracteres.'],
@@ -12,11 +15,11 @@ const status = Astro.url.searchParams.get('opinion');
 const key = captchaSiteKey(Astro.url);
 const enabled = !!key || localEditor(Astro.url);
 ---
-<section class="feedback-section" id="enviar-opinion" aria-labelledby="feedback-title">
+<section class="feedback-section" id="enviar-opinion" aria-labelledby="feedback-title" data-nosnippet>
   <div class="wrap feedback-grid">
     <div>
-      <h2 id="feedback-title">Enviar un comentario</h2>
-      <p>Las opiniones y sugerencias pasan por revisión antes de publicarse.</p>
+      <h2 id="feedback-title">{settings.title}</h2>
+      <p>{settings.intro}</p>
     </div>
     {enabled ? <form class="feedback-form" action="/api/feedback/" method="post" data-feedback-form>
       <div class="feedback-field">
@@ -37,9 +40,9 @@ const enabled = !!key || localEditor(Astro.url);
         <p id="feedback-note">Evita incluir datos de terceros o antecedentes confidenciales de tu caso.</p>
       </div>
       <div hidden><label for="feedback-website">Sitio web</label><input id="feedback-website" name="website" autocomplete="off" tabindex="-1" /></div>
-      {key && <div class="g-recaptcha" data-sitekey={key} data-size="compact" data-action={captchaAction}></div>}
+      {key && <div class="captcha-row"><div class="g-recaptcha" data-sitekey={key} data-size="normal" data-action={captchaAction}></div></div>}
       <div class="feedback-action">
-        <button class="button" type="submit">Enviar comentario</button>
+        <button class="button" type="submit">{settings.button}</button>
         <p class="feedback-status" role="status" data-feedback-status data-result={status === 'enviada' ? 'success' : status ? 'error' : undefined}>{status && notices.get(status)}</p>
       </div>
     </form> : <p>El formulario de opiniones no está disponible en este momento.</p>}

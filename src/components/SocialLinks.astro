@@ -3,14 +3,14 @@ import type { Site } from '../lib/model';
 import { socialLinks } from '../lib/social';
 import { newTab } from '../lib/public-links';
 import SocialIcon from './SocialIcon.astro';
-interface Props { location: Site['location']; framed?: boolean }
-const { location, framed = false } = Astro.props;
-const links = socialLinks(location);
+interface Props { location: Site['location']; framed?: boolean; iconsOnly?: boolean; visible?: Site['socials']['header'] }
+const { location, framed = false, iconsOnly = false, visible } = Astro.props;
+const links = socialLinks(location).filter(({network}) => !visible || visible[network]);
 ---
 {links.length > 0 && (
-  <ul class:list={['social-links', { 'social-links-framed': framed }]} aria-label="Redes y perfiles">
+  <ul class:list={['social-links', { 'social-links-framed': framed, 'social-links-icons': iconsOnly }]} aria-label="Redes y perfiles">
     {links.map(({network,name,href}) => (
-      <li><a href={href} {...newTab}><SocialIcon network={network} /><span>{name}</span></a></li>
+      <li><a href={href} {...newTab} aria-label={iconsOnly ? name : undefined} title={iconsOnly ? name : undefined}><SocialIcon network={network} />{!iconsOnly && <span>{name}</span>}</a></li>
     ))}
   </ul>
 )}
