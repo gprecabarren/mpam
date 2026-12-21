@@ -4,7 +4,7 @@ import Public from '../../layouts/Public.astro';
 import { databaseEnabled, loadContent } from '../../lib/content';
 import { bookingDate, bookingHour, getBooking, paymentsConfigured, pesos, reconcilePayment, type Booking } from '../../lib/booking';
 Astro.response.headers.set('Cache-Control','private, no-store');
-Astro.response.headers.set('Referrer-Policy','no-referrer');
+Astro.response.headers.set('Referrer-Policy','strict-origin');
 Astro.response.headers.set('X-Robots-Tag','noindex, nofollow');
 const {site}=await loadContent(Astro.url);
 const ref=z.uuid().safeParse(Astro.url.searchParams.get('ref'));
