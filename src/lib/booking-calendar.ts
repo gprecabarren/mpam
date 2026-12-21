@@ -25,5 +25,6 @@ export function calendarMonth(month:string) {
     const day=i-offset+1;
     return day>=1 && day<=total ? month+'-'+String(day).padStart(2,'0') : '';
   });
-  return {label:labelMonth.format(first),previous:months[0],next:months[2],cells};
+  const label=labelMonth.format(first);
+  return {label:label.charAt(0).toUpperCase()+label.slice(1),previous:months[0],next:months[2],cells};
 }

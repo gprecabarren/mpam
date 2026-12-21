@@ -26,6 +26,7 @@ const whatsapp = location.whatsapp ? 'https://wa.me/' + location.whatsapp : '';
 const themeStyle = ['--site-font:' + fonts[site.appearance.font][1],
   ...Object.entries(site.colors).filter(([,value]) => value).map(([key,value]) => '--brand-' + key + ':' + value)].join(';');
 const nav = site.nav.filter((item) => item.visible && (item.href !== feedbackPath || site.feedback.enabled) && (item.href !== bookingPath || site.booking.enabled));
+const footerNav = site.nav.filter(item=>item.href===bookingPath ? site.booking.enabled && site.bookingAccess.footer.visible : nav.includes(item));
 const schema = structured ? JSON.stringify(structured).replaceAll('<','\\u003c') : '';
 ---
 <!doctype html>
@@ -67,11 +68,11 @@ const schema = structured ? JSON.stringify(structured).replaceAll('<','\\u003c')
         </a>
         <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-menu">Menú</button>
         <nav class="main-menu" id="main-menu" aria-label="Navegación principal">
-          {nav.map((item) => <a href={item.href} aria-current={path === item.href || (item.href !== '/' && path.startsWith(item.href)) ? 'page' : undefined}>{item.label}</a>)}
+          {nav.map((item) => <a href={item.href} class:list={[{'nav-booking':item.href===bookingPath}]} aria-current={path === item.href || (item.href !== '/' && path.startsWith(item.href)) ? 'page' : undefined}>{item.label}</a>)}
           <SocialLinks location={location} visible={site.socials.header} iconsOnly />
         </nav>
       </div>
-      {site.publicDesigns && <DesignPicker theme={site.theme} />}
+      {site.publicDesigns && (path!=='/' || site.home.showDesignPicker) && <DesignPicker theme={site.theme} />}
     </header>
     <main id="contenido"><slot /></main>
     <footer>
@@ -81,7 +82,7 @@ const schema = structured ? JSON.stringify(structured).replaceAll('<','\\u003c')
           <span><strong>{site.brand.name}</strong><small>{site.brand.caption}</small></span>
         </a><p>{site.brand.footer}</p></div>
         <div><h2>Navegación</h2><ul>
-          {nav.map((item) => <li><a href={item.href}>{item.label}</a></li>)}
+          {footerNav.map((item) => <li><a href={item.href}>{item.href===bookingPath ? site.bookingAccess.footer.label : item.label}</a></li>)}
           <li><a href="/privacidad/">Privacidad</a></li>
           {hasMeasurement && <li><button class="measurement-settings" type="button" data-measurement-settings hidden>Preferencias de medición</button></li>}
         </ul></div>

@@ -26,6 +26,6 @@ const {about}=site;
       <h2>{about.valuesTitle}</h2>{about.values.map((item) => <article data-reveal><h3>{item.title}</h3><p>{item.text}</p></article>)}
     </aside>
   </section>
-  <ContactBand site={site} />
+  <ContactBand site={site} bookingPlacement="about" />
 </Public>
 

@@ -64,6 +64,7 @@ p { overflow-wrap: anywhere; }
 .main-menu a { text-decoration: none; white-space: nowrap; }
 .main-menu a:hover,.main-menu a[aria-current="page"] { text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: var(--detail); }
 .main-menu .nav-contact { display: inline-flex; align-items: center; gap: .38rem; padding: .56rem .75rem; border: 1px solid var(--line); }
+.main-menu .nav-booking { display: inline-flex; align-items: center; min-height: 44px; padding: .45rem .7rem; border: 1px solid var(--accent); color: var(--accent); font-weight: 700; }
 .menu-toggle { display: none; }
 .social-icon { width: 1.25rem; height: 1.25rem; flex: none; }
 .social-links { display: flex; flex-wrap: wrap; gap: .32rem 1rem; padding: 0; margin-top: .8rem; list-style: none; }
@@ -202,8 +203,8 @@ footer { background: var(--paper); font-size: .9rem; }
 .floating-whatsapp:hover { translate: 0 -3px; }
 .floating-whatsapp .social-icon { width: 28px; height: 28px; }
 body:has([data-measurement]:not([hidden])) .floating-whatsapp { visibility: hidden; }
-:root[data-buttons="square"] :is(.button,.nav-contact,.menu-toggle,.design-buttons button,.social-links-framed a,.contact-details-framed a,.news-filters a,.floating-whatsapp) { border-radius: 0; }
-:root[data-buttons="round"] :is(.button,.nav-contact,.menu-toggle,.design-buttons button,.social-links-framed a,.contact-details-framed a,.news-filters a,.floating-whatsapp) { border-radius: 100px; }
+:root[data-buttons="square"] :is(.button,.nav-contact,.nav-booking,.menu-toggle,.design-buttons button,.social-links-framed a,.contact-details-framed a,.news-filters a,.floating-whatsapp) { border-radius: 0; }
+:root[data-buttons="round"] :is(.button,.nav-contact,.nav-booking,.menu-toggle,.design-buttons button,.social-links-framed a,.contact-details-framed a,.news-filters a,.floating-whatsapp) { border-radius: 100px; }
 .profile-header-grid { display: grid; align-items: center; gap: clamp(1.75rem,5vw,5rem); }
 .profile-header-grid.has-photo { grid-template-columns: minmax(0,1fr) minmax(0,.94fr); }
 .profile-lead { min-width: 0; }
@@ -253,6 +254,9 @@ body:has([data-measurement]:not([hidden])) .floating-whatsapp { visibility: hidd
 .booking-form fieldset { padding: .65rem; border: 1px solid var(--line); min-width: 0; }
 .booking-hours > :is(label,span) { display: inline-flex; gap: .5rem; align-items: center; padding: .48rem .68rem; border: 1px solid var(--line); }
 .booking-hours label { cursor: pointer; }
+.booking-methods { flex-direction: column; align-items: flex-start; }
+.booking-field-error:not(:empty) { color: #762d36; font-weight: 700; }
+.booking-form input[aria-invalid="true"] { border-color: #762d36; outline: 1px solid #762d36; }
 .booking-transfer { margin-block: 1rem 1.6rem; }
 .booking-transfer dl { display: grid; gap: .4rem; margin: 1rem 0; }
 .booking-transfer dl > div { display: grid; grid-template-columns: minmax(6rem, .55fr) minmax(0,1fr); gap: .6rem; padding-bottom: .4rem; border-bottom: 1px solid var(--line); }

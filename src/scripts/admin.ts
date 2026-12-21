@@ -12,6 +12,7 @@ const form = document.querySelector<HTMLFormElement>('#editor');
 
 const labels: Record<string,string> = {
   theme: 'Diseño publicado', publicDesigns: 'Permitir cambiar el diseño desde el sitio',
+  showDesignPicker: 'Mostrar el selector de diseño en Inicio',
   appearance: 'Tipografía, botones y accesos', font: 'Tipografía de todo el sitio', buttons: 'Forma de los botones',
   floatingWhatsapp: 'Activar WhatsApp flotante', floatingLabel: 'Texto accesible del WhatsApp flotante',
   socials: 'Visibilidad de los iconos', 'socials.header': 'Menú superior', 'socials.footer': 'Pie de página',
@@ -47,6 +48,11 @@ const labels: Record<string,string> = {
   map: 'Tarjeta de la ciudad', 'map.enabled': 'Mostrar enlace a Google Maps', 'map.title': 'Ciudad o título de la tarjeta', openLabel: 'Texto del botón de Google Maps',
   googleUrl: 'Enlace para abrir Google Maps', showMapPreview: 'Mostrar vista compacta del mapa',
   booking: 'Agenda', 'booking.enabled': 'Activar las reservas públicas', offer: 'Nombre de la consulta',
+  bookingAccess: 'Accesos a la agenda', 'bookingAccess.home': 'Acceso en Inicio', homePosition: 'Ubicación del botón entre los accesos de Inicio',
+  'bookingAccess.location': 'Acceso en Ubicación', 'bookingAccess.about': 'Acceso al final de Sobre mí',
+  'bookingAccess.services': 'Acceso al final de Servicios', 'bookingAccess.footer': 'Acceso en el pie de página',
+  privacy: 'Contenido de la política', sections:'Secciones de la política', 'privacy.contactTitle':'Título de solicitudes',
+  'privacy.contactText':'Texto de solicitudes sobre datos', 'privacy.contactEmail':'Correo para solicitudes (si está vacío se usa el correo de contacto)',
   demo: 'Modo demostración',
   price: 'Precio en pesos chilenos (CLP)', duration: 'Duración sugerida para horarios nuevos (minutos)', instructions: 'Indicaciones para la consulta',
   mercadoPagoEnabled: 'Ofrecer Mercado Pago cuando esté conectado', transfer: 'Transferencia bancaria',
@@ -67,9 +73,10 @@ const templates: Record<string, () => Data> = {
   schedule: () => ({ day: '', time: '', note: '' }),
   experience: () => ({ title: '', text: '' }),
   values: () => ({ title: '', text: '' }),
+  sections: () => ({ title: '', content: '' }),
 };
-const arrayLimits: Record<string, number> = { services: 30, news: 100, categories: 40, experience: 25, values: 25, links: 20, schedule: 14 };
-const multiline = new Set(['intro','summary','content','footer','sectionIntro','text','scheduleNote','instructions','description']);
+const arrayLimits: Record<string, number> = { services: 30, news: 100, categories: 40, experience: 25, values: 25, links: 20, schedule: 14, sections:24 };
+const multiline = new Set(['intro','summary','content','footer','sectionIntro','text','scheduleNote','instructions','description','contactText']);
 const fieldKeywords: Record<string,string> = {
   'appearance.font': 'fuente fuentes letras letra arial tipografía',
   'appearance.buttons': 'esquinas borde forma redondas cuadradas redondeado',
@@ -200,7 +207,7 @@ async function init(form: HTMLFormElement) {
         list.append(block);
       }
       if (Object.hasOwn(templates,key) && value.length < arrayLimits[key]) {
-        const addLabel = ({ categories: 'Añadir categoría', news: 'Añadir publicación', links: 'Añadir enlace', schedule: 'Añadir horario' } as Record<string,string>)[key] || 'Añadir elemento';
+        const addLabel = ({ categories: 'Añadir categoría', news: 'Añadir publicación', links: 'Añadir enlace', schedule: 'Añadir horario', sections:'Añadir sección' } as Record<string,string>)[key] || 'Añadir elemento';
         list.append(button(addLabel, () => {
           assign([...value,templates[key]()]);
           focusPath([...path,String(value.length)]);
@@ -246,12 +253,13 @@ async function init(form: HTMLFormElement) {
       refresh();
       group.append(labelNode,select,strip);
       input = select;
-    } else if (['font','buttons','categoryId','photoPosition','layout'].includes(key)) {
+    } else if (['font','buttons','categoryId','photoPosition','layout','homePosition'].includes(key)) {
       const possibleCategories = (site.categories as Data[]).filter((entry) => entry.title);
       const choices: [string,string][] = key === 'font' ? fontIds.map((id) => [id,fonts[id][0]])
         : key === 'buttons' ? Object.entries(buttonShapes)
         : key === 'categoryId' ? [['','Sin categoría'],...possibleCategories.map((entry): [string,string] => [String(entry.id),String(entry.title)])]
         : key === 'layout' ? [['split','Dos columnas'],['stacked','Una columna']]
+        : key === 'homePosition' ? [['first','Antes de Servicios'],['middle','Entre Servicios y Contacto'],['last','Después de Contacto']]
         : [['top','Superior'],['center','Centrado'],['bottom','Inferior']];
       const select = make('select');
       for (const [value,label] of choices) {
@@ -288,7 +296,7 @@ async function init(form: HTMLFormElement) {
         labelNode.prepend(control);
         group.append(labelNode);
       } else {
-        control.type = key === 'date' ? 'date' : key === 'email' ? 'email' : key === 'phone' ? 'tel' : 'text';
+        control.type = key === 'date' ? 'date' : ['email','contactEmail'].includes(key) ? 'email' : key === 'phone' ? 'tel' : 'text';
         control.value = value;
         control.readOnly = key === 'href';
         if (path[0] === 'colors') control.placeholder = '#000000 · vacío usa el color del tema';

@@ -2,14 +2,16 @@
 import type { Site } from '../lib/model';
 import { newTab } from '../lib/public-links';
 import SocialIcon from './SocialIcon.astro';
-const {site} = Astro.props as {site:Site};
+import BookingLink from './BookingLink.astro';
+const {site,bookingPlacement} = Astro.props as {site:Site;bookingPlacement?:'about'|'services'};
 const {location} = site;
 ---
 <section class="contact-band" data-reveal>
   <div class="wrap contact-inner">
     <div><h2>{site.home.contactTitle}</h2>{location.hours && (Astro.url.pathname !== '/' || site.home.showHours) && <p>{location.hours}</p>}</div>
     <div class="actions">
-      {location.whatsapp && <a class="button" href={'https://wa.me/'+location.whatsapp} {...newTab}><SocialIcon network="whatsapp" />{location.contactLabel}</a>}
+      {bookingPlacement && <BookingLink site={site} placement={bookingPlacement} />}
+      {location.whatsapp && <a class:list={['button',{'secondary':bookingPlacement && site.booking.enabled && site.bookingAccess[bookingPlacement].visible}]} href={'https://wa.me/'+location.whatsapp} {...newTab}><SocialIcon network="whatsapp" />{location.contactLabel}</a>}
       <a class="button secondary" href="/ubicacion/">Ver ubicación y contacto</a>
     </div>
   </div>

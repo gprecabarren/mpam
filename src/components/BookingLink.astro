@@ -1,0 +1,13 @@
+---
+import { bookingPath } from '../lib/booking-options';
+import type { Site } from '../lib/model';
+interface Props { site:Site; placement:'home'|'location'|'about'|'services'; prominent?:boolean }
+const {site,placement,prominent=true}=Astro.props;
+const {visible,label}=site.bookingAccess[placement];
+---
+{site.booking.enabled && visible && <a href={bookingPath} class:list={['button','booking-cta',{'secondary':!prominent}]}>
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="3" y="5" width="18" height="16" rx="2" /><path d="M8 3v4m8-4v4M3 10h18m-13 6h2m4 0h2" />
+  </svg>
+  {label}
+</a>}

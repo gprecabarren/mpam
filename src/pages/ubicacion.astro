@@ -3,6 +3,7 @@ import Public from '../layouts/Public.astro';
 import PublicHeader from '../components/PublicHeader.astro';
 import SocialLinks from '../components/SocialLinks.astro';
 import ContactDetails from '../components/ContactDetails.astro';
+import BookingLink from '../components/BookingLink.astro';
 import { loadContent } from '../lib/content';
 import { externalLinkAttributes, newTab } from '../lib/public-links';
 const {site}=await loadContent(Astro.url);
@@ -21,6 +22,7 @@ const mapTitle = map.title || 'Concepción, Chile';
         <tbody>{location.schedule.map((row) => <tr><th scope="row">{row.day}</th><td>{row.time}</td><td>{row.note}</td></tr>)}</tbody>
       </table>}
       {location.hours && <p class="location-detail">{location.hours}</p>}
+      {site.booking.enabled && site.bookingAccess.location.visible && <div class="actions"><BookingLink site={site} placement="location" /></div>}
     </div>
     <aside class="location-panel location-contact" data-reveal>
       <h2>{location.contactTitle}</h2>

@@ -12,6 +12,6 @@ const document=site.servicesPage;
   <section class="section wrap" aria-label="Servicios jurídicos">
     {site.services.length ? <PublicCards items={site.services} kind="servicios" /> : <p>Consulta por los servicios disponibles.</p>}
   </section>
-  <ContactBand site={site} />
+  <ContactBand site={site} bookingPlacement="services" />
 </Public>
 

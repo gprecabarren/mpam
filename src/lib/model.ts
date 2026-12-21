@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { themeIds } from './themes';
 import { bookingDefaults, bookingNav, bookingPath, transferDefaults } from './booking-options';
+import { privacyDefaults, privacySeoDefaults } from './privacy';
 import { aboutLabels, appearanceDefaults, feedbackDefaults, feedbackFormDefaults, feedbackPageDefaults, fontIds, homePortrait, locationLabels, locationMap, nexoProfile, newsCategories, seoDefaults } from './site-options';
 
 const theme = z.union([
@@ -29,6 +30,7 @@ const service = z.object({ slug, title: short, summary: body, content: body, ima
 const news = service.extend({ date: z.iso.date().or(z.literal('')), published: z.boolean(), categoryId: slug.or(z.literal('')).default('') });
 const category = z.object({ id: slug, slug: slug.refine((value) => value !== 'sin-categoria', 'Ruta reservada'), title: short.min(1), description: body });
 const document = z.object({ title: short, intro: body, seo });
+const bookingButton = (label:string) => z.object({visible:z.boolean(),label:short.min(1)}).default({visible:true,label});
 const rangedNumber = (min: number, max: number) => short.refine((value) => /^\d+$/.test(value) && Number(value) >= min && Number(value) <= max, `Ingresa un número entre ${min} y ${max}`);
 const transfer = z.object({
   enabled: z.boolean(), holder: short, rut: short.max(16).regex(/^[\d.\-kK]*$/), bank: short, accountType: short,
@@ -42,7 +44,10 @@ export const siteSchema = z.object({
   theme, animation: z.boolean(), publicDesigns: z.boolean().default(true),
   appearance: z.object({ font: z.enum(fontIds), buttons: z.enum(['theme','square','round']), floatingWhatsapp: z.boolean(), floatingLabel: short }).default(appearanceDefaults),
   seoSettings: z.object({ appendBrand: z.boolean(), shareImage: image, robotsIndex: z.boolean() }).default(seoDefaults),
-  privacySeo: seo.prefault({ title: 'Privacidad', description: 'Información sobre la medición de visitas, las preferencias del navegador y los canales de contacto de MPAM.' }),
+  privacySeo: seo.prefault(privacySeoDefaults),
+  privacy: z.object({kicker:short,title:short.min(1),intro:body,contactTitle:short,contactText:body,contactEmail:z.email().or(z.literal('')).default(''),
+    sections:z.array(z.object({title:short.min(1),content:body})).max(24),
+  }).prefault(privacyDefaults),
   colors: z.object({ canvas: color, accent: color, surface: color.default(''), ink: color.default(''), button: color.default(''), buttonText: color.default('') }),
   brand: z.object({ name: short, caption: short, logo: image, logoAlt: short, footer: body }),
   nav: z.array(navigation)
@@ -54,11 +59,15 @@ export const siteSchema = z.object({
     duration: z.string().regex(/^(?:[1-9][0-9]|1[0-7][0-9]|180)$/, 'Ingresa una duración de 10 a 180 minutos'), instructions: body,
     demo: z.boolean().default(false), mercadoPagoEnabled: z.boolean().default(true), transfer: transfer.default(transferDefaults),
   }).prefault(bookingDefaults),
+  bookingAccess: z.object({
+    home:bookingButton('Agendar consulta'), homePosition:z.enum(['first','middle','last']).default('first'),
+    location:bookingButton('Agendar consulta'), about:bookingButton('Agendar consulta'), services:bookingButton('Agendar consulta'), footer:bookingButton('Agendar'),
+  }).prefault({}),
   home: z.object({
     kicker: short, title: short, intro: body, primary: short, secondary: short, image, imageAlt: short,
     portrait: image.default(homePortrait.portrait), portraitAlt: short.default(homePortrait.portraitAlt),
     sectionTitle: short, sectionIntro: body, aboutLabel: short, newsTitle: short, contactTitle: short, seo,
-    showHours: z.boolean().default(false),
+    showHours: z.boolean().default(false), showDesignPicker:z.boolean().default(false),
   }),
   servicesPage: document.extend({ image: image.default('/images/servicios-ilustracion.webp'), imageAlt: short.default('') }),
   newsPage: document.extend({ image: image.default('/images/noticias-ilustracion.webp'), imageAlt: short.default('') }),

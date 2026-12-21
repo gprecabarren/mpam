@@ -6,6 +6,7 @@ import { loadContent } from '../../lib/content';
 import { availableSlots, availabilityEnabled, bookingCaptchaAction, bookingDay, bookingHour, pesos, publicPaymentMethods, type Slot } from '../../lib/booking';
 import { bookingHoldMinutes } from '../../lib/booking-options';
 import { addDays, calendarDayLabel, chileDay } from '../../lib/booking-calendar';
+import { bookingEmailError, bookingPhoneError } from '../../lib/booking-contact';
 import { captchaSiteKey } from '../../lib/captcha';
 const {site}=await loadContent(Astro.url);
 Astro.response.headers.set('Cache-Control','private, no-store');
@@ -40,7 +41,9 @@ const offered = methods.transfer && !methods.mercadopago ? current.filter(slot=>
 const canBook = ready && offered.length>0;
 const errors:Record<string,string>={
   cerrado:'La agenda está cerrada en este momento.',
-  datos:'Completa tu nombre, correo y horario.',
+  datos:'Completa tu nombre, correo, teléfono y horario.',
+  correo:bookingEmailError,
+  telefono:bookingPhoneError,
   captcha:'Completa la verificación de seguridad antes de continuar.',
   horario:'Ese horario ya no está disponible para el medio de pago elegido o alcanzaste el límite de reservas pendientes. Elige otra hora.',
   pago:'No pudimos iniciar el pago. Intenta nuevamente.',
@@ -78,10 +81,20 @@ const key=ready && captchaSiteKey(Astro.url);
               {offered.map(slot=><label><input type="radio" name="slot" value={slot.id} required data-transfer-allowed={Date.parse(slot.starts_at)>=transferThreshold ? 'yes' : 'no'} /><span>{bookingHour.format(new Date(slot.starts_at))}–{bookingHour.format(new Date(slot.ends_at))}</span></label>)}
             </div></fieldset>
             <div class="feedback-field"><label for="booking-name">Nombre</label><input id="booking-name" name="name" autocomplete="name" minlength="2" maxlength="100" required /></div>
-            <div class="feedback-field"><label for="booking-email">Correo</label><input id="booking-email" name="email" type="email" autocomplete="email" maxlength="160" required /></div>
-            <fieldset><legend>Medio de pago</legend><div class="booking-hours">
-              {methods.mercadopago && <label><input type="radio" name="method" value="mercadopago" checked={!transferForDay} required /> Mercado Pago</label>}
+            <div class="feedback-field">
+              <label for="booking-email">Correo electrónico</label>
+              <input id="booking-email" name="email" type="email" autocomplete="email" maxlength="160" placeholder="nombre@dominio.cl" aria-describedby="booking-email-error" required />
+              <p id="booking-email-error" class="booking-field-error" aria-live="polite"></p>
+            </div>
+            <div class="feedback-field">
+              <label for="booking-phone">Teléfono chileno</label>
+              <input id="booking-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="24" placeholder="+56 9 1234 5678" aria-describedby="booking-phone-hint booking-phone-error" required />
+              <p id="booking-phone-hint">9 dígitos, con o sin +56. Ejemplos +56 9 1234 5678 y +56 41 212 3456.</p>
+              <p id="booking-phone-error" class="booking-field-error" aria-live="polite"></p>
+            </div>
+            <fieldset><legend>Medio de pago</legend><div class="booking-hours booking-methods">
               {transferForDay && <label><input type="radio" name="method" value="transfer" checked={!methods.mercadopago} required /> Transferencia bancaria</label>}
+              {methods.mercadopago && <label><input type="radio" name="method" value="mercadopago" checked={!transferForDay} required /> Mercado Pago</label>}
             </div>
               {transferForDay && methods.mercadopago && <p>La transferencia está disponible para citas con al menos {booking.transfer.minimumHours} h de anticipación.</p>}
             </fieldset>
@@ -96,6 +109,8 @@ const key=ready && captchaSiteKey(Astro.url);
 </Public>
 
 <script>
+  import { bookingEmailError, bookingPhoneError, displayChileanPhone, normalizeChileanPhone, validBookingEmail } from '../../lib/booking-contact';
+
   const form=document.querySelector<HTMLFormElement>('form[action="/api/booking/checkout/"]');
   const transfer=form?.querySelector<HTMLInputElement>('input[value="transfer"]');
   const mercadoPago=form?.querySelector<HTMLInputElement>('input[value="mercadopago"]');
@@ -106,5 +121,29 @@ const key=ready && captchaSiteKey(Astro.url);
     };
     form.addEventListener('change',sync);
     sync();
+  }
+  if (form) {
+    const email=form.querySelector<HTMLInputElement>('#booking-email')!;
+    const phone=form.querySelector<HTMLInputElement>('#booking-phone')!;
+    for (const {input,message,valid} of [
+      {input:email,message:bookingEmailError,valid:validBookingEmail},
+      {input:phone,message:bookingPhoneError,valid:normalizeChileanPhone},
+    ]) {
+      const feedback=document.getElementById(input.id+'-error')!;
+      const update=(show:boolean)=>{
+        const error=valid(input.value) ? '' : message;
+        input.setCustomValidity(error);
+        feedback.textContent=show ? error : '';
+        if (show && error) input.setAttribute('aria-invalid','true');
+        else input.removeAttribute('aria-invalid');
+      };
+      input.addEventListener('blur',()=>update(true));
+      input.addEventListener('input',()=>update(input.hasAttribute('aria-invalid')));
+      input.addEventListener('invalid',()=>update(true));
+    }
+    phone.addEventListener('blur',()=>{
+      const formatted=normalizeChileanPhone(phone.value);
+      if (formatted) phone.value=displayChileanPhone(formatted);
+    });
   }
 </script>

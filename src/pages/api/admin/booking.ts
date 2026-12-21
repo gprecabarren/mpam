@@ -18,7 +18,7 @@ export const GET:APIRoute=async ctx=>{
     const page=Number(ctx.url.searchParams.get('page')||1);
     if (!Number.isInteger(page)||page<1||page>200) return json({error:'Página inválida.'},400);
     const start=(page-1)*25;
-    let reservations=db.from('mpam_bookings').select('id,starts_at,ends_at,client_name,client_email,offer,amount,status,hold_until,payment_method,transfer_reference,transfer_notified_at,transfer_reviewed_at,mpam_slots(is_demo),mpam_booking_payments(payment_id,status,issue)');
+    let reservations=db.from('mpam_bookings').select('id,starts_at,ends_at,client_name,client_email,client_phone,offer,amount,status,hold_until,payment_method,transfer_reference,transfer_notified_at,transfer_reviewed_at,mpam_slots(is_demo),mpam_booking_payments(payment_id,status,issue)');
     if (ctx.url.searchParams.get('filter')==='transfers') {
       reservations=reservations.eq('payment_method','transfer').not('transfer_notified_at','is',null).is('transfer_reviewed_at',null);
     }

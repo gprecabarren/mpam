@@ -4,6 +4,7 @@ import { captchaSiteKey } from './captcha';
 import { officialOrigin, setting } from './config';
 import { databaseEnabled, siteDatabase } from './content';
 import { bookingZone } from './booking-options';
+import { bookingPhoneError, normalizeChileanPhone, validBookingEmail } from './booking-contact';
 import type { Site } from './model';
 
 export const bookingCaptchaAction = 'RESERVAR_CONSULTA';
@@ -12,7 +13,13 @@ export const bookingDate = new Intl.DateTimeFormat('es-CL',{timeZone:bookingZone
 export const bookingHour = new Intl.DateTimeFormat('es-CL',{timeZone:bookingZone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 export const pesos = new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP'});
 export const bookingInput = z.object({
-  slot:z.uuid(), name:z.string().trim().min(2).max(100), email:z.email().max(160).transform(s=>s.toLowerCase()),
+  slot:z.uuid(), name:z.string().trim().min(2).max(100), email:z.string().refine(validBookingEmail).transform(s=>s.trim().toLowerCase()),
+  phone:z.string().transform((raw,ctx)=>{
+    const phone=normalizeChileanPhone(raw);
+    if(phone)return phone;
+    ctx.addIssue({code:'custom',message:bookingPhoneError});
+    return z.NEVER;
+  }),
   method:z.enum(['mercadopago','transfer']).default('mercadopago'),
 });
 export type Slot = { id:string; starts_at:string; ends_at:string; enabled?:boolean; is_demo?:boolean };
@@ -45,11 +52,6 @@ export async function availableSlots(demo:boolean) {
   if (error) throw error;
   return (data || []) as Slot[];
 }
-export async function slotIsInCalendar(id:string,demo:boolean) {
-  const {data,error}=await siteDatabase().from('mpam_slots').select('id').eq('id',id).eq('is_demo',demo).maybeSingle();
-  if(error)throw error;
-  return !!data;
-}
 async function mercadoPago(path:string, method='GET', payload?:object) {
   const response = await fetch('https://api.mercadopago.com'+path,{
     method, headers:{Authorization:'Bearer '+accessToken(),'Content-Type':'application/json'},
@@ -58,9 +60,14 @@ async function mercadoPago(path:string, method='GET', payload?:object) {
   if (!response.ok) throw new Error('Mercado Pago no respondió correctamente.');
   return response.json();
 }
-export async function createCheckout(input:z.infer<typeof bookingInput>, offer:string, amount:number) {
+type BookingInput = z.infer<typeof bookingInput>;
+const holdContact = (input:BookingInput,config:Site['booking']) => ({
+  p_slot:input.slot,p_name:input.name,p_email:input.email,p_phone:input.phone,p_offer:config.offer,
+  p_amount:Number(config.price),p_method:input.method,p_demo:config.demo,
+});
+export async function createCheckout(input:BookingInput, config:Site['booking']) {
   const db = siteDatabase();
-  const {data,error} = await db.rpc('mpam_hold_booking',{p_slot:input.slot,p_name:input.name,p_email:input.email,p_offer:offer,p_amount:amount});
+  const {data,error} = await db.rpc('mpam_hold_booking_with_contact',holdContact(input,config));
   if (error) throw error;
   const booking = (data as Booking[])?.[0];
   if (!booking) return null;
@@ -68,7 +75,7 @@ export async function createCheckout(input:z.infer<typeof bookingInput>, offer:s
     const done = officialOrigin()+'/agendar/reserva/?ref='+booking.id;
     const now = new Date().toISOString();
     const result = await mercadoPago('/checkout/preferences','POST',{
-      items:[{id:booking.id,title:offer,quantity:1,currency_id:'CLP',unit_price:amount}],
+      items:[{id:booking.id,title:config.offer,quantity:1,currency_id:'CLP',unit_price:Number(config.price)}],
       external_reference:booking.id,
       back_urls:{success:done,failure:done,pending:done},
       auto_return:'approved',
@@ -92,15 +99,15 @@ export async function createCheckout(input:z.infer<typeof bookingInput>, offer:s
   }
 }
 
-export async function createTransfer(input:z.infer<typeof bookingInput>, config:Site['booking']) {
+export async function createTransfer(input:BookingInput, config:Site['booking']) {
   const {holder,rut,bank,accountType,accountNumber,email,instructions,windowMinutes,reviewHours,minimumHours}=config.transfer;
   const details:TransferDetails={holder,rut,bank,accountType,accountNumber,email,instructions,demo:config.demo};
-  const {data,error}=await siteDatabase().rpc('mpam_hold_transfer',{
-    p_slot:input.slot,p_name:input.name,p_email:input.email,p_offer:config.offer,p_amount:Number(config.price),
+  const {data,error}=await siteDatabase().rpc('mpam_hold_booking_with_contact',{
+    ...holdContact(input,config),
     p_window:Number(windowMinutes),p_review:Number(reviewHours),p_lead:Number(minimumHours),p_details:details,
   });
   if (error) throw error;
-  return data as string|null;
+  return (data as {id:string}[])?.[0]?.id ?? null;
 }
 
 export async function getBooking(id:string) {

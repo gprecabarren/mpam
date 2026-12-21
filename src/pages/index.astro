@@ -2,11 +2,13 @@
 import Public from '../layouts/Public.astro';
 import PublicCards from '../components/PublicCards.astro';
 import ContactBand from '../components/ContactBand.astro';
+import BookingLink from '../components/BookingLink.astro';
 import SocialLinks from '../components/SocialLinks.astro';
 import { loadContent } from '../lib/content';
 import { officialOrigin } from '../lib/config';
 const {site}=await loadContent(Astro.url);
 const {home,location,about,brand}=site;
+const bookingPosition=site.bookingAccess.homePosition;
 const news=site.news.filter((item)=>item.published).slice(0,3);
 const sameAs=[location.linkedin,location.nexo].filter(Boolean);
 const origin = officialOrigin();
@@ -25,7 +27,13 @@ const structured = { '@context':'https://schema.org','@graph':[
         <p class="eyebrow">{home.kicker}</p>
         <h1>{home.title}</h1>
         <p class="lead">{home.intro}</p>
-        <div class="actions"><a href="/servicios/" class="button">{home.primary}</a><a href="/ubicacion/" class="button secondary">{home.secondary}</a></div>
+        <div class="actions">
+          {bookingPosition==='first' && <BookingLink site={site} placement="home" />}
+          <a href="/servicios/" class:list={['button',{'secondary':site.booking.enabled && site.bookingAccess.home.visible}]}>{home.primary}</a>
+          {bookingPosition==='middle' && <BookingLink site={site} placement="home" />}
+          <a href="/ubicacion/" class="button secondary">{home.secondary}</a>
+          {bookingPosition==='last' && <BookingLink site={site} placement="home" />}
+        </div>
       </div>
       {home.image && <div class="hero-visual"><img src={home.image} alt={home.imageAlt} width="1120" height="900" fetchpriority="high" /></div>}
     </div>
