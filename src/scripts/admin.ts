@@ -1,7 +1,7 @@
 import type { Site } from '../lib/model';
 import { adminSections } from '../lib/admin-sections';
 import { themeIds, themes, type Theme } from '../lib/themes';
-import { buttonShapes, fontIds, fonts } from '../lib/site-options';
+import { buttonShapes, fontIds, fonts, photoColors } from '../lib/site-options';
 import { normalizeSearch, searchEntries, type SearchEntry } from './admin-search';
 
 type Value = string | boolean | Data | Value[];
@@ -14,6 +14,7 @@ const labels: Record<string,string> = {
   theme: 'Diseño publicado', showDesignPicker: 'Mostrar «Cambiar diseño» en todo el sitio',
   heroMonogram: 'Recortar la foto de portada con el monograma',
   heroMonogramColor: 'Color del monograma de portada (HEX)',
+  portraitFrameColor: 'Color del marco del retrato (HEX)',
   appearance: 'Tipografía, botones y accesos', font: 'Tipografía de todo el sitio', buttons: 'Forma de los botones',
   floatingWhatsapp: 'Activar WhatsApp flotante', floatingLabel: 'Texto accesible del WhatsApp flotante',
   socials: 'Visibilidad de los iconos', 'socials.header': 'Menú superior', 'socials.footer': 'Pie de página',
@@ -92,6 +93,8 @@ const fieldKeywords: Record<string,string> = {
   'location.linkedin': 'linkedin link red social', 'location.nexo':'nexo abogados red abogado perfil',
   'about.image': 'foto retrato fotografía perfil sobre mi',
   'home.image': 'foto portada hero inicio imagen',
+  'home.portraitFrameColor': 'marco color borde retrato foto dorado inicio',
+  'about.portraitFrameColor': 'marco color borde retrato foto dorado sobre mí',
   'feedback.enabled': 'activar desactivar ocultar opiniones comentarios formulario',
 };
 const isSeo = (path: string[]) => path.includes('seo') || ['seoSettings','privacySeo'].includes(path[0]);
@@ -304,10 +307,28 @@ async function init(form: HTMLFormElement) {
         control.type = key === 'date' ? 'date' : ['email','contactEmail'].includes(key) ? 'email' : key === 'phone' ? 'tel' : 'text';
         control.value = value;
         control.readOnly = key === 'href';
-        if (path[0] === 'colors' || key === 'heroMonogramColor') control.placeholder = '#000000 · vacío usa el color del tema';
+        if (path[0] === 'colors') control.placeholder = '#000000 · vacío usa el color del tema';
         if (key === 'whatsapp') { control.inputMode = 'numeric'; control.placeholder = '56912345678'; }
         if (key === 'linkedin' || key === 'nexo') { control.type = 'url'; control.placeholder = 'https://'; }
-        group.append(labelNode,control);
+        if (key === 'heroMonogramColor' || key === 'portraitFrameColor') {
+          const row = make('div');
+          row.className = 'field-color';
+          const picker = make('input');
+          picker.type = 'color';
+          picker.setAttribute('aria-label', 'Elegir ' + label.replace(' (HEX)','').toLowerCase());
+          control.placeholder = photoColors[key] + ' · vacío usa el color del tema';
+          const updatePicker = () => {
+            picker.value = /^#[0-9a-f]{6}$/i.test(control.value) ? control.value : photoColors[key];
+          };
+          updatePicker();
+          control.addEventListener('input',updatePicker);
+          picker.addEventListener('input',() => {
+            control.value = picker.value.toUpperCase();
+            control.dispatchEvent(new Event('input'));
+          });
+          row.append(control,picker);
+          group.append(labelNode,row);
+        } else group.append(labelNode,control);
       }
       input = control;
     }

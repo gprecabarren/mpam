@@ -47,7 +47,10 @@ const structured = { '@context':'https://schema.org','@graph':[
   </section>}
   <section class="about-band"><div class="wrap about-grid">
     <div class:list={['about-intro', {'has-portrait': home.portrait}]} data-reveal>
-      {home.portrait && <div class="profile-portrait"><img src={home.portrait} alt={home.portraitAlt} width="1120" height="840" loading="lazy" decoding="async" /></div>}
+      {home.portrait && <div class="profile-portrait"
+        style={home.portraitFrameColor ? {'--portrait-frame-color':home.portraitFrameColor} : undefined}>
+        <img src={home.portrait} alt={home.portraitAlt} width="1120" height="840" loading="lazy" decoding="async" />
+      </div>}
       <div>
         <h2>{home.aboutLabel}</h2>
         <p>{about.intro}</p>

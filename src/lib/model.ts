@@ -3,7 +3,7 @@ import { themeIds } from './themes';
 import { bookingDefaults, bookingNav, bookingPath, transferDefaults } from './booking-options';
 import { privacyDefaults, privacySeoDefaults } from './privacy';
 import { termsDefaults } from './terms';
-import { aboutLabels, appearanceDefaults, feedbackDefaults, feedbackFormDefaults, feedbackPageDefaults, fontIds, homePortrait, locationLabels, locationMap, nexoProfile, newsCategories, seoDefaults } from './site-options';
+import { aboutLabels, appearanceDefaults, feedbackDefaults, feedbackFormDefaults, feedbackPageDefaults, fontIds, homePortrait, locationLabels, locationMap, nexoProfile, newsCategories, photoColors, seoDefaults } from './site-options';
 
 const theme = z.union([
   z.enum(themeIds),
@@ -71,8 +71,9 @@ export const siteSchema = z.object({
   home: z.object({
     kicker: short, title: short, intro: body, primary: short, secondary: short, image, imageAlt: short,
     heroMonogram: z.boolean().default(true),
-    heroMonogramColor: color.default('#C9A24A'),
+    heroMonogramColor: color.default(photoColors.heroMonogramColor),
     portrait: image.default(homePortrait.portrait), portraitAlt: short.default(homePortrait.portraitAlt),
+    portraitFrameColor: color.default(photoColors.portraitFrameColor),
     sectionTitle: short, sectionIntro: body, aboutLabel: short, newsTitle: short, contactTitle: short, seo,
     showHours: z.boolean().default(false),
   }),
@@ -80,6 +81,7 @@ export const siteSchema = z.object({
   newsPage: document.extend({ image: image.default('/images/noticias-ilustracion.webp'), imageAlt: short.default('') }),
   about: document.extend({
     image, imageAlt: short, kicker: short.default(aboutLabels.kicker), photoPosition: z.enum(['top','center','bottom']).default('center'),
+    portraitFrameColor: color.default(photoColors.portraitFrameColor),
     experienceTitle: short.default(aboutLabels.experienceTitle), valuesTitle: short.default(aboutLabels.valuesTitle),
     experience: z.array(z.object({ title: short, text: body })).max(25), values: z.array(z.object({ title: short, text: body })).max(25),
   }),

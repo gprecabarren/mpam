@@ -23,6 +23,9 @@ summary { cursor: pointer; font-weight: 700; }
 .field textarea { resize: vertical; }
 .field input[type="checkbox"] { vertical-align: middle; width: 18px; height: 18px; accent-color: #65451e; margin-right: .6rem; }
 .field input[aria-invalid="true"] { border-color: #9e2534; outline: 1px solid #9e2534; }
+.field-color { display: flex; align-items: stretch; gap: .5rem; }
+.field-color input[type="text"] { min-width: 0; }
+.field .field-color input[type="color"] { width: 3rem; flex: none; padding: .25rem; cursor: pointer; }
 .swatches { display: flex; max-width: 280px; border: 1px solid #b9a889; }
 .swatches span { height: 2rem; flex: 1; }
 .preview { max-width: min(220px,100%); max-height: 115px; object-fit: contain; object-position: left; }

@@ -3,6 +3,7 @@ export const homePortrait = {
   portrait: '/images/maria-paz-inicio.webp',
   portraitAlt: 'María Paz Aliaga Moscoso frente a buganvilias',
 };
+export const photoColors = { heroMonogramColor: '#745A37', portraitFrameColor: '#C9A24A' };
 export const feedbackDefaults = {
   enabled: true,
   title: 'Opiniones y sugerencias',

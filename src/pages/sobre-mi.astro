@@ -13,7 +13,8 @@ const {about}=site;
         <h1>{about.title}</h1>
         <p class="lead">{about.intro}</p>
       </div>
-      {about.image && <div class="profile-header-photo" data-photo-position={about.photoPosition} data-parallax>
+      {about.image && <div class="profile-header-photo" data-photo-position={about.photoPosition} data-parallax
+        style={about.portraitFrameColor ? {'--portrait-frame-color':about.portraitFrameColor} : undefined}>
         <img src={about.image} alt={about.imageAlt} width="1400" height="1050" fetchpriority="high" />
       </div>}
     </div>
