@@ -30,7 +30,7 @@ export const schedule = [
   { day: 'Sábado y domingo', time: 'Sin atención regular', note: '' },
 ];
 export const locationLabels = {
-  kicker: 'Ubicación', scheduleTitle: 'Horario referencial', scheduleNote: 'Estos horarios son orientativos. Confirma la disponibilidad por WhatsApp o correo.',
+  kicker: 'Ubicación', scheduleTitle: 'Horario referencial', scheduleNote: 'Confirma la disponibilidad por WhatsApp o correo.',
   dayLabel: 'Días', timeLabel: 'Horario', noteLabel: 'Modalidad',
   contactTitle: 'Canales de contacto', mapLabel: 'Ver en el mapa', schedule,
   layout: 'split', image: '', imageAlt: '',
