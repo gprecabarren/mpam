@@ -27,7 +27,7 @@ export const adminGroups: { label: string; sections: Section[] }[] = [
   ] },
   { label: 'Agenda', sections: [
     { id: 'reservas', title: 'Horarios y reservas', description: 'Publica horas disponibles y revisa las reservas y los pagos.', icon: 'M4 6h16v15H4z M8 3v6m8-6v6M4 11h16m-10 4h4m-2-2v4', keywords: 'calendario agenda horas disponibilidad ventas transacciones reservas cobro citas', keys: [] },
-    { id: 'agenda', title: 'Configuración de agenda', description: 'Edita el servicio, el precio, la duración y la visibilidad de la agenda.', icon: 'M4 7h16M4 17h16M8 4v6m8 4v6', keywords: 'desactivar activar precio monto clp mercado pago asesoría agenda instrucciones', keys: ['booking'] },
+    { id: 'agenda', title: 'Configuración de agenda', description: 'Define el precio, la duración y los medios de pago. Puedes publicar los horarios aunque todavía no esté activo el cobro en línea.', icon: 'M4 7h16M4 17h16M8 4v6m8 4v6', keywords: 'desactivar activar precio monto clp mercado pago banco transferencia datos bancarios asesoría agenda instrucciones', keys: ['booking'] },
   ] },
   { label: 'Configuración', sections: [
     { id: 'apariencia', title: 'Apariencia', description: 'Configura el tema, la tipografía, los colores y las animaciones.', icon: 'M12 3a9 9 0 1 0 0 18h1a1.5 1.5 0 0 0 1-2.6 1.5 1.5 0 0 1 1-2.6h2a4 4 0 0 0 4-4 9 9 0 0 0-9-8.8ZM7 11h.01M9 7h.01M14 7h.01m3 4h.01', keywords: 'diseño tema fuentes letras colores botones bordes movimiento', keys: ['theme','appearance','colors','animation','publicDesigns'] },

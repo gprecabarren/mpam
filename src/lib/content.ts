@@ -6,6 +6,7 @@ import { localEditor, setting } from './config';
 import { defaults } from './defaults';
 import { opinionNav, siteSchema, type Site } from './model';
 import { editorialSeo } from './seo-editorial';
+import { bookingDefaults } from './booking-options';
 
 const localPath = join(process.cwd(), '.mpam-local', 'content.json');
 export const databaseEnabled = () => !!(setting('SUPABASE_URL') && setting('SUPABASE_SECRET_KEY'));
@@ -17,6 +18,9 @@ export function siteDatabase() {
 }
 type Stored = { site: Site; revision: number };
 function updateEditorialSeo(site: Site, original: object) {
+  if (site.booking.intro === 'Elige un día y una hora para conversar con María Paz Aliaga Moscoso. La reserva se confirma cuando Mercado Pago aprueba el pago.') {
+    site.booking.intro = bookingDefaults.intro;
+  }
   if ('seoRevision' in original) return site;
   for (const key of Object.keys(editorialSeo) as (keyof typeof editorialSeo)[]) {
     const { was, title, description } = editorialSeo[key];

@@ -48,6 +48,12 @@ const labels: Record<string,string> = {
   googleUrl: 'Enlace para abrir Google Maps', showMapPreview: 'Mostrar vista compacta del mapa',
   booking: 'Agenda', 'booking.enabled': 'Activar las reservas públicas', offer: 'Nombre de la consulta',
   price: 'Precio en pesos chilenos (CLP)', duration: 'Duración sugerida para horarios nuevos (minutos)', instructions: 'Indicaciones para la consulta',
+  mercadoPagoEnabled: 'Ofrecer Mercado Pago cuando esté conectado', transfer: 'Transferencia bancaria',
+  'transfer.enabled': 'Aceptar transferencias bancarias', 'transfer.holder': 'Titular de la cuenta', 'transfer.rut': 'RUT del titular',
+  'transfer.bank': 'Banco', 'transfer.accountType': 'Tipo de cuenta', 'transfer.accountNumber': 'Número de cuenta',
+  'transfer.email': 'Correo asociado a la cuenta (opcional)', 'transfer.instructions': 'Instrucciones adicionales para transferir',
+  windowMinutes: 'Minutos para transferir y avisar (15 a 240)', reviewHours: 'Horas máximas para revisar el abono (1 a 72)',
+  minimumHours: 'Anticipación mínima para ofrecer transferencia (1 a 72 horas)',
   photoPosition: 'Encuadre vertical del retrato', experienceTitle: 'Título de trayectoria', valuesTitle: 'Título del enfoque',
 };
 const slug = () => 'nuevo-' + crypto.randomUUID().slice(0,8);

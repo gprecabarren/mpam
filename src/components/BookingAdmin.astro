@@ -1,18 +1,21 @@
 <section class="booking-admin" data-booking-admin aria-labelledby="workspace-title" hidden>
   <p role="status" data-booking-admin-status>Cargando agenda…</p>
   <p data-booking-payment-status></p>
+  <div class="booking-admin-links"><a href="#agenda" data-section-link="agenda">Configurar agenda y medios de pago</a><a href="/agendar/" target="_blank" rel="noopener">Ver agenda pública ↗</a></div>
   <form class="booking-admin-slot" data-booking-slot>
     <h2 data-slot-title>Agregar hora disponible</h2>
     <input name="id" type="hidden" />
     <div class="field"><label for="agenda-date">Fecha</label><input id="agenda-date" type="date" name="day" required /></div>
     <div class="field"><label for="agenda-time">Hora de Chile continental</label><input id="agenda-time" type="time" name="time" required /></div>
     <div class="field"><label for="agenda-duration">Duración en minutos</label><input id="agenda-duration" type="number" name="duration" min="10" max="180" required /></div>
+    <div class="field" data-slot-repeat><label for="agenda-weeks">Cantidad de semanas</label><input id="agenda-weeks" type="number" name="weeks" min="1" max="12" value="1" required /><small>1 agrega una sola fecha. Usa un número mayor para repetir el mismo día y hora.</small></div>
     <label><input name="enabled" type="checkbox" checked /> Mostrar a visitantes</label>
     <div><button type="submit" class="primary">Guardar horario</button> <button type="reset" data-slot-cancel hidden>Salir de la edición</button></div>
   </form>
   <div class="booking-admin-list"><h2>Próximos horarios</h2><ul data-booking-slots></ul></div>
   <div class="booking-admin-list">
     <h2>Reservas y pagos</h2>
+    <label class="inbox-filter">Mostrar <select data-booking-filter><option value="all">Todas las reservas</option><option value="transfers">Transferencias por revisar</option></select></label>
     <ul data-booking-reservations></ul>
     <div class="inbox-controls"><button type="button" data-booking-prev hidden>Anteriores</button><button type="button" data-booking-next hidden>Siguiente página</button></div>
   </div>

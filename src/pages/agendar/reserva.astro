@@ -1,35 +1,63 @@
 ---
 import { z } from 'zod';
 import Public from '../../layouts/Public.astro';
-import { loadContent } from '../../lib/content';
-import { bookingDate, bookingHour, getBooking, paymentsConfigured, reconcilePayment, type Booking } from '../../lib/booking';
-Astro.response.headers.set('Cache-Control','no-store');
+import { databaseEnabled, loadContent } from '../../lib/content';
+import { bookingDate, bookingHour, getBooking, paymentsConfigured, pesos, reconcilePayment, type Booking } from '../../lib/booking';
+Astro.response.headers.set('Cache-Control','private, no-store');
 Astro.response.headers.set('Referrer-Policy','no-referrer');
+Astro.response.headers.set('X-Robots-Tag','noindex, nofollow');
 const {site}=await loadContent(Astro.url);
 const ref=z.uuid().safeParse(Astro.url.searchParams.get('ref'));
 let booking:Booking|null=null;
-if (ref.success && paymentsConfigured()) {
+if (ref.success && databaseEnabled()) {
   try {
     booking=await getBooking(ref.data);
     const payment=Astro.url.searchParams.get('payment_id') || '';
-    if (booking?.status==='held' && /^\d{1,25}$/.test(payment)) {
+    if (paymentsConfigured() && booking?.payment_method==='mercadopago' && booking.status==='held' && /^\d{1,25}$/.test(payment)) {
       await reconcilePayment(payment,ref.data);
       booking=await getBooking(ref.data);
     }
   } catch { /* The saved status remains visible. */ }
 }
 const confirmed=booking?.status==='paid';
-const waiting=booking?.status==='held' && Date.parse(booking.checkout_until)>Date.now();
-const title=confirmed ? 'Hora confirmada' : waiting ? 'Confirmación pendiente' : booking?.status==='review' ? 'Pago en revisión' : 'Reserva pendiente de confirmación';
+const transfer=booking?.payment_method==='transfer';
+const notified=!!booking?.transfer_notified_at;
+const active=booking?.status==='held' && Date.parse(booking.hold_until)>Date.now();
+const showTransfer=active && transfer && !notified && booking?.transfer_details;
+const title=confirmed ? 'Hora confirmada' : !booking ? 'Reserva no disponible' :
+  active && transfer && notified ? 'Transferencia por verificar' : active && transfer ? 'Pagar por transferencia' :
+  active ? 'Confirmación pendiente' : booking.status==='review' ? 'Pago en revisión' : 'Reserva sin confirmar';
+const alert={referencia:'Ingresa el número de operación que aparece en el comprobante.',plazo:'El plazo para avisar la transferencia ya venció.',aviso:'No pudimos registrar el aviso. Vuelve a intentarlo.'};
+const error=Astro.url.searchParams.get('error') || '';
+const formatTime=(value:string)=>`${bookingDate.format(new Date(value))} a las ${bookingHour.format(new Date(value))}`;
 ---
 <Public site={site} title={title} description="" noIndex measure={false}>
   <section class="wrap section reading">
     <h1>{title}</h1>
-    {confirmed && booking ? <p class="lead">{booking.offer} · {bookingDate.format(new Date(booking.starts_at))} a las {bookingHour.format(new Date(booking.starts_at))}, hora de Chile continental.</p> :
-      waiting ? <p class="lead">Si ya pagaste, actualiza el estado en unos instantes para comprobar tu reserva.</p> :
-      <p class="lead">Si Mercado Pago registró un cobro y tu hora aún no se confirma, contacta a MPAM antes de volver a pagar.</p>}
+    {booking && <p class="lead">{booking.offer} · {formatTime(booking.starts_at)}, hora de Chile continental.</p>}
+    {Object.hasOwn(alert,error) && <p class="booking-error" role="alert">{alert[error as keyof typeof alert]}</p>}
+    {showTransfer && booking && <div class="location-panel booking-transfer">
+      <p>Transfiere <strong>{pesos.format(booking.amount)} CLP</strong> y avisa el pago antes del {formatTime(booking.checkout_until)}.</p>
+      <dl>
+        {Object.entries({Titular:showTransfer.holder,RUT:showTransfer.rut,Banco:showTransfer.bank,Cuenta:showTransfer.accountType,'Número de cuenta':showTransfer.accountNumber,Correo:showTransfer.email})
+          .filter(([,value])=>!!value).map(([label,value])=><div><dt>{label}</dt><dd>{value}</dd></div>)}
+      </dl>
+      {showTransfer.instructions && <p class="booking-instructions">{showTransfer.instructions}</p>}
+      <form class="booking-form" method="post" action="/api/booking/transfer-notice/">
+        <input type="hidden" name="ref" value={booking.id} />
+        <div class="feedback-field">
+          <label for="transfer-reference">Número de operación o folio</label>
+          <input id="transfer-reference" name="reference" required minlength="3" maxlength="80" autocomplete="off" />
+          <p>Lo encontrarás en el comprobante de tu banco.</p>
+        </div>
+        <button type="submit" class="button">Avisar que transferí</button>
+      </form>
+    </div>}
+    {!confirmed && active && transfer && notified && <p class="lead">Recibimos tu aviso. Guarda esta página para consultar el estado. El horario queda apartado hasta el {formatTime(booking!.hold_until)} mientras se revisa el abono.</p>}
+    {!confirmed && active && !transfer && <p class="lead">Si ya pagaste, actualiza el estado en unos instantes para comprobar tu reserva.</p>}
+    {!confirmed && !active && <p class="lead">Si ya pagaste y la hora no se confirmó, contacta a MPAM antes de pagar nuevamente.</p>}
     <div class="actions">
-      {waiting && ref.success && <a class="button" href={'/agendar/reserva/?ref='+ref.data}>Actualizar estado</a>}
+      {active && !showTransfer && ref.success && <a class="button" href={'/agendar/reserva/?ref='+ref.data}>Actualizar estado</a>}
       <a class="button secondary" href="/ubicacion/">Ver contacto</a>
     </div>
   </section>

@@ -2,16 +2,19 @@
 import Public from '../../layouts/Public.astro';
 import PublicHeader from '../../components/PublicHeader.astro';
 import { loadContent } from '../../lib/content';
-import { availableSlots, bookingCaptchaAction, bookingDate, bookingDay, bookingHour, checkoutConfigured, pesos, type Slot } from '../../lib/booking';
+import { availableSlots, availabilityEnabled, bookingCaptchaAction, bookingDate, bookingDay, bookingHour, pesos, publicPaymentMethods, type Slot } from '../../lib/booking';
 import { bookingHoldMinutes, bookingPath } from '../../lib/booking-options';
 import { captchaSiteKey } from '../../lib/captcha';
 const {site}=await loadContent(Astro.url);
 Astro.response.headers.set('Cache-Control','private, no-store');
 const {booking}=site;
-const ready = booking.enabled && !!booking.price && checkoutConfigured(Astro.url);
+const showAvailability = booking.enabled && availabilityEnabled(Astro.url);
+const methods = publicPaymentMethods(Astro.url,booking);
+const ready = methods.mercadopago || methods.transfer;
+const transferThreshold = Date.now() + Number(booking.transfer.minimumHours)*3600000;
 let slots:Slot[] = [];
 let unavailable = false;
-if (ready) {
+if (showAvailability) {
   try { slots=await availableSlots(); } catch { unavailable=true; }
 }
 const days = new Map<string,Slot[]>();
@@ -24,18 +27,21 @@ for (const slot of slots) {
 const requested=Astro.url.searchParams.get('dia') || '';
 const day=days.has(requested) ? requested : (days.keys().next().value || '');
 const current=days.get(day) || [];
+const transferForDay = methods.transfer && current.some(slot=>Date.parse(slot.starts_at)>=transferThreshold);
+const offered = methods.transfer && !methods.mercadopago ? current.filter(slot=>Date.parse(slot.starts_at)>=transferThreshold) : current;
+const canBook = ready && offered.length>0;
 const errors:Record<string,string>={
   cerrado:'La agenda está cerrada en este momento.',
   datos:'Completa tu nombre, correo y horario.',
   captcha:'Completa la verificación de seguridad antes de continuar.',
-  horario:'Ese horario ya no está disponible o alcanzaste el límite de reservas pendientes. Elige otra hora o espera unos minutos.',
-  pago:'No pudimos abrir Mercado Pago. Intenta nuevamente.',
+  horario:'Ese horario ya no está disponible para el medio de pago elegido o alcanzaste el límite de reservas pendientes. Elige otra hora.',
+  pago:'No pudimos iniciar el pago. Intenta nuevamente.',
 };
 const errorCode=Astro.url.searchParams.get('error') || '';
 const message=Object.hasOwn(errors,errorCode) ? errors[errorCode] : '';
 const key=ready && captchaSiteKey(Astro.url);
 ---
-<Public site={site} {...booking.seo} noIndex={!ready || !!requested || booking.seo.noIndex} measure={false}>
+<Public site={site} {...booking.seo} noIndex={!showAvailability || !!requested || booking.seo.noIndex} measure={false}>
   <PublicHeader kicker="Agenda" title={booking.title} intro={booking.intro} />
   <section class="wrap section booking-grid">
     <aside class="location-panel">
@@ -43,12 +49,13 @@ const key=ready && captchaSiteKey(Astro.url);
       {booking.price && <p class="booking-price">{pesos.format(Number(booking.price))} CLP</p>}
       <p>Hora de Chile continental.</p>
       {booking.instructions && <p class="booking-instructions">{booking.instructions}</p>}
-      {ready && <p class="booking-instructions">Tu horario se mantiene por {bookingHoldMinutes} minutos para completar el pago.</p>}
+      {methods.mercadopago && <p class="booking-instructions">Mercado Pago mantiene tu horario por {bookingHoldMinutes} minutos para completar el pago.</p>}
+      {methods.transfer && <p class="booking-instructions">Si eliges transferencia, tendrás que avisar el pago. La cita se confirma después de revisar el abono.</p>}
     </aside>
     <div class="location-panel booking-panel">
       <h2>Horarios disponibles</h2>
       {message && <p class="booking-error" role="alert">{message}</p>}
-      {!ready || unavailable ? <p>La reserva en línea no está disponible en este momento. Puedes <a href="/ubicacion/">contactar a María Paz Aliaga</a> para consultar por una hora.</p>
+      {!showAvailability || unavailable ? <p>La reserva en línea no está disponible en este momento. Puedes <a href="/ubicacion/">contactar a María Paz Aliaga</a> para consultar por una hora.</p>
        : !current.length ? <p>Por ahora no hay horas disponibles. Puedes volver a revisar más adelante.</p> :
         <>
           <form class="booking-day" method="get" action={bookingPath}>
@@ -58,19 +65,41 @@ const key=ready && captchaSiteKey(Astro.url);
             </select>
             <button class="button secondary" type="submit">Ver horas</button>
           </form>
-          <form class="booking-form" method="post" action="/api/booking/checkout/" data-nosnippet>
+          {!canBook && <><div class="booking-hours">{current.map(slot=><span>{bookingHour.format(new Date(slot.starts_at))}–{bookingHour.format(new Date(slot.ends_at))}</span>)}</div>
+            <p>Para consultar por estas horas, <a href="/ubicacion/">contacta a María Paz Aliaga</a>.</p></>}
+          {canBook && <form class="booking-form" method="post" action="/api/booking/checkout/">
             <input type="hidden" name="day" value={day} />
             <fieldset><legend>Elige un horario</legend><div class="booking-hours">
-              {current.map(slot=><label><input type="radio" name="slot" value={slot.id} required /><span>{bookingHour.format(new Date(slot.starts_at))}–{bookingHour.format(new Date(slot.ends_at))}</span></label>)}
+              {offered.map(slot=><label><input type="radio" name="slot" value={slot.id} required data-transfer-allowed={Date.parse(slot.starts_at)>=transferThreshold ? 'yes' : 'no'} /><span>{bookingHour.format(new Date(slot.starts_at))}–{bookingHour.format(new Date(slot.ends_at))}</span></label>)}
             </div></fieldset>
             <div class="feedback-field"><label for="booking-name">Nombre</label><input id="booking-name" name="name" autocomplete="name" minlength="2" maxlength="100" required /></div>
             <div class="feedback-field"><label for="booking-email">Correo</label><input id="booking-email" name="email" type="email" autocomplete="email" maxlength="160" required /></div>
+            <fieldset><legend>Medio de pago</legend><div class="booking-hours">
+              {methods.mercadopago && <label><input type="radio" name="method" value="mercadopago" checked={!transferForDay} required /> Mercado Pago</label>}
+              {transferForDay && <label><input type="radio" name="method" value="transfer" checked={!methods.mercadopago} required /> Transferencia bancaria</label>}
+            </div>
+              {transferForDay && methods.mercadopago && <p>La transferencia está disponible para citas con al menos {booking.transfer.minimumHours} h de anticipación.</p>}
+            </fieldset>
             {key && <div class="captcha-row"><div class="g-recaptcha" data-sitekey={key} data-action={bookingCaptchaAction}></div></div>}
-            <button type="submit" class="button">Continuar a Mercado Pago</button>
+            <button type="submit" class="button">Continuar al pago</button>
             <p>Consulta la <a href="/privacidad/">política de privacidad</a>.</p>
-          </form>
+          </form>}
         </>}
     </div>
   </section>
-  {key && current.length>0 && <script is:inline async defer src="https://www.google.com/recaptcha/enterprise.js?hl=es"></script>}
+  {key && canBook && <script is:inline async defer src="https://www.google.com/recaptcha/enterprise.js?hl=es"></script>}
 </Public>
+
+<script>
+  const form=document.querySelector<HTMLFormElement>('form[action="/api/booking/checkout/"]');
+  const transfer=form?.querySelector<HTMLInputElement>('input[value="transfer"]');
+  const mercadoPago=form?.querySelector<HTMLInputElement>('input[value="mercadopago"]');
+  if (form && transfer && mercadoPago) {
+    const sync=()=>{
+      transfer.disabled=form.querySelector<HTMLInputElement>('input[name="slot"]:checked')?.dataset.transferAllowed==='no';
+      if (transfer.disabled && transfer.checked) mercadoPago.checked=true;
+    };
+    form.addEventListener('change',sync);
+    sync();
+  }
+</script>

@@ -138,6 +138,10 @@
 .booking-admin-list ul { padding: 0; list-style: none; }
 .booking-admin-list li { padding: .7rem 0; border-bottom: 1px solid var(--workspace-line); overflow-wrap: anywhere; }
 .booking-admin-list li button { margin-top: .45rem; }
+.booking-admin-links,.transfer-review { display: flex; gap: .65rem 1rem; align-items: center; flex-wrap: wrap; }
+.transfer-review { margin-top: .6rem; }
+.transfer-review label { flex-basis: 100%; }
+.booking-admin-slot small { color: var(--workspace-muted); }
 @media (max-width: 780px) {
   .workspace { display: block; }
   .workspace-sidebar { position: relative; height: auto; overflow: visible; }

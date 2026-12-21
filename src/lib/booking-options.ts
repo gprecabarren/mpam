@@ -3,7 +3,7 @@ export const bookingNav = { href: bookingPath, label: 'Agendar', visible: true }
 export const bookingDefaults = {
   enabled: false,
   title: 'Agenda una consulta jurídica',
-  intro: 'Elige un día y una hora para conversar con María Paz Aliaga Moscoso. La reserva se confirma cuando Mercado Pago aprueba el pago.',
+  intro: 'Elige un día y una hora para conversar con María Paz Aliaga Moscoso. Tu reserva se confirma cuando se verifica el pago.',
   offer: 'Consulta jurídica inicial',
   price: '',
   duration: '45',
@@ -15,3 +15,7 @@ export const bookingDefaults = {
 };
 export const bookingZone = 'America/Santiago';
 export const bookingHoldMinutes = 15;
+export const transferDefaults = {
+  enabled: false, holder: '', rut: '', bank: '', accountType: '', accountNumber: '', email: '',
+  windowMinutes: '60', reviewHours: '24', minimumHours: '24', instructions: '',
+};

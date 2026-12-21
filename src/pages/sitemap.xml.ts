@@ -3,7 +3,7 @@ import { loadContent } from '../lib/content';
 import { officialOrigin } from '../lib/config';
 import { feedbackPath } from '../lib/model';
 import { bookingPath } from '../lib/booking-options';
-import { checkoutConfigured } from '../lib/booking';
+import { availabilityEnabled } from '../lib/booking';
 export const GET: APIRoute = async ({url}) => {
   const {site}=await loadContent(url);
   const entries = [
@@ -11,7 +11,7 @@ export const GET: APIRoute = async ({url}) => {
     { path: '/noticias/', seo: site.newsPage.seo }, { path: '/ubicacion/', seo: site.location.seo },
     { path: '/sobre-mi/', seo: site.about.seo }, { path: '/privacidad/', seo: site.privacySeo },
     ...(site.feedback.enabled ? [{ path: feedbackPath, seo: site.opinions.seo }] : []),
-    ...(site.booking.enabled && site.booking.price && checkoutConfigured(url) ? [{ path: bookingPath, seo: site.booking.seo }] : []),
+    ...(site.booking.enabled && availabilityEnabled(url) ? [{ path: bookingPath, seo: site.booking.seo }] : []),
     ...site.services.map((entry) => ({ path: `/servicios/${entry.slug}/`, seo: entry.seo })),
     ...site.news.filter((entry) => entry.published).map((entry) => ({ path: `/noticias/${entry.slug}/`, seo: entry.seo })),
   ];

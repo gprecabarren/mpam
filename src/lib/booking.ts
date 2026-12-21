@@ -4,6 +4,7 @@ import { captchaSiteKey } from './captcha';
 import { officialOrigin, setting } from './config';
 import { databaseEnabled, siteDatabase } from './content';
 import { bookingZone } from './booking-options';
+import type { Site } from './model';
 
 export const bookingCaptchaAction = 'RESERVAR_CONSULTA';
 export const bookingDay = new Intl.DateTimeFormat('sv-SE',{timeZone:bookingZone,year:'numeric',month:'2-digit',day:'2-digit'});
@@ -12,15 +13,29 @@ export const bookingHour = new Intl.DateTimeFormat('es-CL',{timeZone:bookingZone
 export const pesos = new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP'});
 export const bookingInput = z.object({
   slot:z.uuid(), name:z.string().trim().min(2).max(100), email:z.email().max(160).transform(s=>s.toLowerCase()),
+  method:z.enum(['mercadopago','transfer']).default('mercadopago'),
 });
 export type Slot = { id:string; starts_at:string; ends_at:string; enabled?:boolean };
-export type Booking = { id:string; starts_at:string; ends_at:string; offer:string; status:string; checkout_until:string; amount:number };
+type TransferDetails = Pick<Site['booking']['transfer'],'holder'|'rut'|'bank'|'accountType'|'accountNumber'|'email'|'instructions'>;
+export type Booking = {
+  id:string; starts_at:string; ends_at:string; offer:string; status:string; checkout_until:string; hold_until:string; amount:number;
+  payment_method:'mercadopago'|'transfer'; transfer_details:TransferDetails|null; transfer_notified_at:string|null;
+};
 
 const accessToken = () => setting('MPAM_MERCADOPAGO_ACCESS_TOKEN');
 const notificationSecret = () => setting('MPAM_MERCADOPAGO_WEBHOOK_SECRET');
 const testMode = () => setting('MPAM_MERCADOPAGO_MODE') === 'test';
 export const paymentsConfigured = () => !!(databaseEnabled() && accessToken() && notificationSecret());
 export const checkoutConfigured = (url:URL) => url.origin === officialOrigin() && paymentsConfigured() && !testMode() && !!captchaSiteKey(url);
+export const transferConfigured = (config:Site['booking']['transfer']) => !!(config.holder && /\d{6}/.test(config.rut.replaceAll('.','')) && config.bank && config.accountType && /\d/.test(config.accountNumber));
+export const availabilityEnabled = (url:URL) => url.origin === officialOrigin() && databaseEnabled();
+export function publicPaymentMethods(url:URL, config:Site['booking']) {
+  const active = config.enabled && !!config.price;
+  return {
+    mercadopago: active && config.mercadoPagoEnabled && checkoutConfigured(url),
+    transfer: active && config.transfer.enabled && transferConfigured(config.transfer) && availabilityEnabled(url) && !!captchaSiteKey(url),
+  };
+}
 
 export async function availableSlots() {
   const {data,error} = await siteDatabase().rpc('mpam_available_slots');
@@ -69,9 +84,20 @@ export async function createCheckout(input:z.infer<typeof bookingInput>, offer:s
   }
 }
 
+export async function createTransfer(input:z.infer<typeof bookingInput>, config:Site['booking']) {
+  const {holder,rut,bank,accountType,accountNumber,email,instructions,windowMinutes,reviewHours,minimumHours}=config.transfer;
+  const details:TransferDetails={holder,rut,bank,accountType,accountNumber,email,instructions};
+  const {data,error}=await siteDatabase().rpc('mpam_hold_transfer',{
+    p_slot:input.slot,p_name:input.name,p_email:input.email,p_offer:config.offer,p_amount:Number(config.price),
+    p_window:Number(windowMinutes),p_review:Number(reviewHours),p_lead:Number(minimumHours),p_details:details,
+  });
+  if (error) throw error;
+  return data as string|null;
+}
+
 export async function getBooking(id:string) {
   const {data,error} = await siteDatabase().from('mpam_bookings')
-    .select('id,starts_at,ends_at,offer,status,checkout_until,amount').eq('id',id).maybeSingle();
+    .select('id,starts_at,ends_at,offer,status,checkout_until,hold_until,amount,payment_method,transfer_details,transfer_notified_at').eq('id',id).maybeSingle();
   if (error) throw error;
   return data as Booking | null;
 }
@@ -92,6 +118,7 @@ export async function reconcilePayment(id:string, expectedBooking?:string) {
   const approved = payment.date_approved ? new Date(payment.date_approved) : null;
   if (!booking.success || (expectedBooking && booking.data !== expectedBooking) || payment.live_mode !== !testMode() ||
       typeof payment.status !== 'string' || !Number.isFinite(updated.getTime()) || !Number.isFinite(Number(payment.transaction_amount))) return;
+  if ((await getBooking(booking.data))?.payment_method !== 'mercadopago') return;
   const {error} = await siteDatabase().rpc('mpam_apply_booking_payment',{
     p_booking:booking.data,p_payment:id,p_status:payment.status,p_currency:String(payment.currency_id || ''),
     p_amount:Number(payment.transaction_amount),p_approved:approved && Number.isFinite(approved.getTime()) ? approved.toISOString() : null,

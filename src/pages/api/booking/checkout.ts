@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { bookingCaptchaAction, bookingInput, checkoutConfigured, createCheckout } from '../../../lib/booking';
+import { bookingCaptchaAction, bookingInput, createCheckout, createTransfer, publicPaymentMethods } from '../../../lib/booking';
 import { verifyCaptcha } from '../../../lib/captcha';
 import { bookingPath } from '../../../lib/booking-options';
 import { loadContent } from '../../../lib/content';
@@ -17,8 +17,12 @@ export const POST: APIRoute = async (ctx) => {
     const input = bookingInput.safeParse(Object.fromEntries(body));
     if (!input.success) return reject('datos',day);
     const {site} = await loadContent(ctx.url,true);
-    if (!site.booking.enabled || !site.booking.price || !checkoutConfigured(ctx.url)) return reject('cerrado',day);
+    if (!publicPaymentMethods(ctx.url,site.booking)[input.data.method]) return reject('cerrado',day);
     if (!await verifyCaptcha(ctx.url,body.get('g-recaptcha-response') || '',bookingCaptchaAction)) return reject('captcha',day);
+    if (input.data.method === 'transfer') {
+      const reference = await createTransfer(input.data,site.booking);
+      return reference ? ctx.redirect(bookingPath+'reserva/?ref='+reference,303) : reject('horario',day);
+    }
     const url = await createCheckout(input.data,site.booking.offer,Number(site.booking.price));
     return url ? ctx.redirect(url,303) : reject('horario',day);
   } catch {

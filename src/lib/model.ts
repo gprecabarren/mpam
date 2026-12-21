@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { themeIds } from './themes';
-import { bookingDefaults, bookingNav, bookingPath } from './booking-options';
+import { bookingDefaults, bookingNav, bookingPath, transferDefaults } from './booking-options';
 import { aboutLabels, appearanceDefaults, feedbackDefaults, feedbackFormDefaults, feedbackPageDefaults, fontIds, homePortrait, locationLabels, locationMap, nexoProfile, newsCategories, seoDefaults } from './site-options';
 
 const theme = z.union([
@@ -29,6 +29,12 @@ const service = z.object({ slug, title: short, summary: body, content: body, ima
 const news = service.extend({ date: z.iso.date().or(z.literal('')), published: z.boolean(), categoryId: slug.or(z.literal('')).default('') });
 const category = z.object({ id: slug, slug: slug.refine((value) => value !== 'sin-categoria', 'Ruta reservada'), title: short.min(1), description: body });
 const document = z.object({ title: short, intro: body, seo });
+const rangedNumber = (min: number, max: number) => short.refine((value) => /^\d+$/.test(value) && Number(value) >= min && Number(value) <= max, `Ingresa un número entre ${min} y ${max}`);
+const transfer = z.object({
+  enabled: z.boolean(), holder: short, rut: short.max(16).regex(/^[\d.\-kK]*$/), bank: short, accountType: short,
+  accountNumber: short.max(40).regex(/^[\d -]*$/), email: z.email().or(z.literal('')),
+  windowMinutes: rangedNumber(15,240), reviewHours: rangedNumber(1,72), minimumHours: rangedNumber(1,72), instructions: body,
+});
 const unique = (items: { slug: string }[]) => new Set(items.map(({ slug }) => slug)).size === items.length;
 export const siteSchema = z.object({
   version: z.literal(2).default(2),
@@ -46,6 +52,7 @@ export const siteSchema = z.object({
   booking: document.extend({
     enabled: z.boolean(), offer: short.min(1), price: z.string().regex(/^(?:[1-9][0-9]{2,6})?$/, 'Ingresa un monto en pesos, sin puntos ni símbolos'),
     duration: z.string().regex(/^(?:[1-9][0-9]|1[0-7][0-9]|180)$/, 'Ingresa una duración de 10 a 180 minutos'), instructions: body,
+    mercadoPagoEnabled: z.boolean().default(true), transfer: transfer.default(transferDefaults),
   }).prefault(bookingDefaults),
   home: z.object({
     kicker: short, title: short, intro: body, primary: short, secondary: short, image, imageAlt: short,
