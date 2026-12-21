@@ -8,6 +8,8 @@ import { bookingHoldMinutes } from '../../lib/booking-options';
 import { addDays, calendarDayLabel, chileDay } from '../../lib/booking-calendar';
 import { bookingEmailError, bookingPhoneError } from '../../lib/booking-contact';
 import { captchaSiteKey } from '../../lib/captcha';
+import { termsPath } from '../../lib/terms';
+import { newTab } from '../../lib/public-links';
 const {site}=await loadContent(Astro.url);
 Astro.response.headers.set('Cache-Control','private, no-store');
 const {booking}=site;
@@ -63,6 +65,7 @@ const key=ready && captchaSiteKey(Astro.url);
       {booking.instructions && <p class="booking-instructions">{booking.instructions}</p>}
       {methods.mercadopago && <p class="booking-instructions">Mercado Pago mantiene tu horario por {bookingHoldMinutes} minutos para completar el pago.</p>}
       {methods.transfer && <p class="booking-instructions">Si eliges transferencia, tendrás que avisar el pago. La cita se confirma después de revisar el abono.</p>}
+      {site.terms.enabled && !canBook && <p><a href={termsPath}>{site.terms.bookingLabel}</a></p>}
     </aside>
     <div class="location-panel booking-panel">
       <h2>Horarios disponibles</h2>
@@ -97,8 +100,8 @@ const key=ready && captchaSiteKey(Astro.url);
               {transferForDay && methods.mercadopago && <p>La transferencia está disponible para citas con al menos {booking.transfer.minimumHours} h de anticipación.</p>}
             </fieldset>
             {key && <div class="captcha-row"><div class="g-recaptcha" data-sitekey={key} data-action={bookingCaptchaAction}></div></div>}
+            <p>{site.terms.enabled && <><a href={termsPath} {...newTab}>{site.terms.bookingLabel}</a> · </>}<a href="/privacidad/" {...newTab}>Política de privacidad</a></p>
             <button type="submit" class="button">Continuar al pago</button>
-            <p>Consulta la <a href="/privacidad/">política de privacidad</a>.</p>
           </form>}
         </>}
     </div>

@@ -1,0 +1,42 @@
+---
+import Public from '../layouts/Public.astro';
+import PublicHeader from '../components/PublicHeader.astro';
+import { loadContent } from '../lib/content';
+import { externalLinkAttributes } from '../lib/public-links';
+import { inlineLinks, paragraphs } from '../lib/article-text';
+const {site}=await loadContent(Astro.url);
+const {terms}=site;
+const contact=terms.contactEmail || site.location.email;
+if (!terms.enabled) {
+  Astro.response.status=404;
+  Astro.response.headers.set('Cache-Control','no-store');
+}
+---
+<Public site={site} {...terms.seo} title={terms.enabled ? terms.seo.title || terms.title : 'Página no disponible'} description={terms.enabled ? terms.seo.description : ''} noIndex={!terms.enabled || terms.seo.noIndex}>
+  {terms.enabled ? <>
+    <PublicHeader kicker={terms.kicker} title={terms.title} intro={terms.intro} class="terms-header" />
+    <article class="wrap section terms-content">
+      {terms.sections.map(({title,content})=><section>
+        <h2>{title}</h2>
+        {paragraphs(content).map(paragraph=><p>{inlineLinks(paragraph).map(part=>part.href ? <a href={part.href} {...externalLinkAttributes(part.href)}>{part.text}</a> : part.text)}</p>)}
+      </section>)}
+      {(terms.contactTitle || terms.contactText || contact) && <section class="terms-contact">
+        {terms.contactTitle && <h2>{terms.contactTitle}</h2>}
+        {paragraphs(terms.contactText).map(paragraph=><p>{inlineLinks(paragraph).map(part=>part.href ? <a href={part.href} {...externalLinkAttributes(part.href)}>{part.text}</a> : part.text)}</p>)}
+        {contact && <p><a href={'mailto:'+contact}>{contact}</a></p>}
+      </section>}
+    </article>
+  </> : <section class="wrap section reading">
+    <h1>Página no disponible</h1>
+    <a class="text-link" data-arrow="back" href="/">Volver al inicio</a>
+  </section>}
+</Public>
+
+<style>
+  .terms-content, :global(.terms-header .wrap) { width: min(calc(100% - 2rem), 980px); max-width: none; }
+  .terms-content { display: grid; gap: clamp(1.5rem,3vw,2.65rem); }
+  .terms-content section { padding-bottom: clamp(1.2rem,2vw,1.8rem); border-bottom: 1px solid var(--line); }
+  .terms-content h2 { font-size: clamp(1.35rem,2.5vw,1.95rem); }
+  .terms-content p { margin-top: .75rem; overflow-wrap: anywhere; }
+  .terms-content .terms-contact { padding: clamp(1rem,2.5vw,1.65rem); border: 1px solid var(--line); background: var(--paper); }
+</style>

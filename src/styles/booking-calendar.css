@@ -10,6 +10,7 @@
 .calendar-toolbar { display: grid; grid-template-columns: 2.75rem minmax(0,1fr) 2.75rem; align-items: center; gap: .5rem; margin-block: .75rem 1rem; }
 .calendar-toolbar strong { text-align: center; }
 .calendar-toolbar > :is(a,button,span) { display: grid; place-items: center; min-height: 44px; padding: 0; border: 1px solid var(--calendar-line); border-radius: .4rem; background: var(--calendar-surface); color: var(--calendar-text); text-decoration: none; }
+.calendar-toolbar > span { opacity: .45; }
 .calendar-grid { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: clamp(.1rem,.6vw,.38rem); }
 .calendar-grid > :is(a,button,span) { min-width: 0; display: grid; place-items: center; }
 .calendar-grid .calendar-weekday { color: var(--calendar-muted); font-size: clamp(.58rem,2.7vw,.82rem); font-weight: 700; min-height: 26px; }

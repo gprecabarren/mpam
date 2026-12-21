@@ -3,6 +3,7 @@ import { z } from 'zod';
 import Public from '../../layouts/Public.astro';
 import { databaseEnabled, loadContent } from '../../lib/content';
 import { bookingDate, bookingHour, getBooking, paymentsConfigured, pesos, reconcilePayment, type Booking } from '../../lib/booking';
+import { termsPath } from '../../lib/terms';
 Astro.response.headers.set('Cache-Control','private, no-store');
 Astro.response.headers.set('Referrer-Policy','strict-origin');
 Astro.response.headers.set('X-Robots-Tag','noindex, nofollow');
@@ -69,6 +70,7 @@ const clipboardText=bankData.map(([label,value])=>`${label}: ${value}`).join('\n
       {active && !showTransfer && ref.success && <a class="button" href={'/agendar/reserva/?ref='+ref.data}>Actualizar estado</a>}
       <a class="button secondary" href="/ubicacion/">Ver contacto</a>
     </div>
+    {booking && site.terms.enabled && <p><a class="text-link" href={termsPath}>{site.terms.bookingLabel}</a></p>}
   </section>
 </Public>
 

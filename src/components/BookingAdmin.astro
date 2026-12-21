@@ -5,15 +5,15 @@ import '../styles/booking-calendar.css';
 <section class="booking-admin" data-booking-admin aria-labelledby="workspace-title" hidden>
   <p role="status" data-booking-admin-status>Cargando agenda…</p>
   <p data-booking-payment-status></p>
-  <div class="booking-admin-links"><a href="#agenda" data-section-link="agenda">Configurar agenda y medios de pago</a><a href="/agendar/" target="_blank" rel="noopener">Ver agenda pública ↗</a></div>
+  <div class="booking-admin-links"><a href="#agenda" data-section-link="agenda">Configurar agenda y medios de pago</a><a href="/agendar/" target="_blank" rel="noopener">Ver agenda pública <span class="site-arrow is-external" aria-hidden="true"></span></a></div>
   <div class="booking-calendar-workspace">
     <div class="booking-admin-list agenda-calendar">
       <h2>Calendario</h2>
       <label class="inbox-filter">Ver calendario <select data-calendar-mode><option value="real">Horarios reales</option><option value="demo">Horarios de demostración</option></select></label>
       <div class="calendar-toolbar">
-        <button type="button" aria-label="Mes anterior" data-calendar-prev>‹</button>
+        <button type="button" aria-label="Mes anterior" data-calendar-prev><span class="site-arrow is-back" aria-hidden="true"></span></button>
         <strong aria-live="polite" data-calendar-month></strong>
-        <button type="button" aria-label="Mes siguiente" data-calendar-next>›</button>
+        <button type="button" aria-label="Mes siguiente" data-calendar-next><span class="site-arrow" aria-hidden="true"></span></button>
       </div>
       <div class="calendar-grid" aria-hidden="true">{calendarWeekdays.map(day=><span class="calendar-weekday">{day}</span>)}</div>
       <div class="calendar-grid" aria-label="Seleccionar día" data-calendar-days></div>

@@ -1,0 +1,24 @@
+.site-arrow,
+.text-link:not([data-arrow="back"])::after,
+.text-link[data-arrow="back"]::before {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+  vertical-align: -.23em;
+  background-color: currentColor;
+  mask: url('/images/flecha.svg') center / contain no-repeat;
+}
+.site-arrow.is-back, .text-link[data-arrow="back"]::before { rotate: 180deg; }
+.site-arrow.is-external { rotate: -45deg; }
+.site-arrow.is-down { rotate: 90deg; }
+.text-link:not([data-arrow="back"])::after,
+.text-link[data-arrow="back"]::before {
+  content: '';
+  color: var(--accent, currentColor);
+  transition: translate .2s ease;
+}
+.text-link:not([data-arrow="back"])::after { margin-inline-start: .32em; }
+.text-link[data-arrow="back"]::before { margin-inline-end: .32em; }
+.text-link:not([data-arrow="back"]):hover::after { translate: 3px 0; }
+.text-link[data-arrow="back"]:hover::before { translate: -3px 0; }

@@ -5,6 +5,7 @@ import { themeIds } from '../lib/themes';
 import { fonts } from '../lib/site-options';
 import { feedbackPath } from '../lib/model';
 import { bookingPath } from '../lib/booking-options';
+import { termsPath } from '../lib/terms';
 import { newTab } from '../lib/public-links';
 import SocialLinks from '../components/SocialLinks.astro';
 import SocialIcon from '../components/SocialIcon.astro';
@@ -12,6 +13,7 @@ import ContactDetails from '../components/ContactDetails.astro';
 import DesignPicker from '../components/DesignPicker.astro';
 import Measurement from '../components/Measurement.astro';
 import '../styles/site.css';
+import '../styles/site-arrows.css';
 interface Props { site: Site; title: string; description: string; canonical?: string; image?: string; shareImage?: string; structured?: object; noIndex?: boolean; measure?: boolean }
 const {site,title,description,canonical,image,shareImage,structured,noIndex,measure=true} = Astro.props;
 const origin = officialOrigin();
@@ -81,18 +83,27 @@ const schema = structured ? JSON.stringify(structured).replaceAll('<','\\u003c')
           {site.brand.logo && <img src={site.brand.logo} alt="" width="42" height="42" loading="lazy" />}
           <span><strong>{site.brand.name}</strong><small>{site.brand.caption}</small></span>
         </a><p>{site.brand.footer}</p></div>
-        <div><h2>Navegación</h2><ul>
+        <nav class="footer-navigation" aria-label="Navegación del pie de página"><h2>Navegación</h2><ul>
           {footerNav.map((item) => <li><a href={item.href}>{item.href===bookingPath ? site.bookingAccess.footer.label : item.label}</a></li>)}
           <li><a href="/privacidad/">Privacidad</a></li>
-          {hasMeasurement && <li><button class="measurement-settings" type="button" data-measurement-settings hidden>Preferencias de medición</button></li>}
-        </ul></div>
+          {site.terms.enabled && <li><a href={termsPath}>{site.terms.footerLabel}</a></li>}
+          {hasMeasurement && <li class="footer-measurement"><button class="measurement-settings" type="button" data-measurement-settings hidden>Preferencias de medición</button></li>}
+        </ul></nav>
         <div><h2>Contacto</h2>
           <ContactDetails location={location} />
           <SocialLinks location={location} visible={site.socials.footer} />
           {location.hours && (path !== '/' || site.home.showHours) && <p>{location.hours}</p>}
         </div>
       </div>
-      <div class="wrap footer-bottom" data-nosnippet><span>© {site.brand.name}</span><a href="/admin/" rel="nofollow">Panel de administrador</a></div>
+      <div class="wrap footer-bottom" data-nosnippet>
+        <span>© {site.brand.name}</span>
+        <a class="admin-lock" href="/admin/" rel="nofollow" aria-label="Panel de administrador" title="Panel de administrador">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <rect x="5" y="10" width="14" height="11" rx="2" />
+            <path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3" />
+          </svg>
+        </a>
+      </div>
     </footer>
     {whatsapp && site.appearance.floatingWhatsapp && <div data-nosnippet><a class="floating-whatsapp" href={whatsapp} {...newTab} aria-label={site.appearance.floatingLabel || 'Escribir por WhatsApp'} title={site.appearance.floatingLabel || 'Escribir por WhatsApp'}><SocialIcon network="whatsapp" /></a></div>}
     {hasMeasurement && <Measurement containerId={tagManagerId} />}

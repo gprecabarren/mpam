@@ -10,9 +10,9 @@ const url=(month:string)=>bookingPath+'?mes='+month;
 ---
 <nav class="agenda-calendar" aria-label="Calendario de horas disponibles">
   <div class="calendar-toolbar">
-    {previous>=firstMonth ? <a href={url(previous)} aria-label="Mes anterior">‹</a> : <span aria-hidden="true">‹</span>}
+    {previous>=firstMonth ? <a href={url(previous)} aria-label="Mes anterior"><span class="site-arrow is-back" aria-hidden="true"></span></a> : <span aria-hidden="true"><span class="site-arrow is-back"></span></span>}
     <strong>{label}</strong>
-    {next<=lastMonth ? <a href={url(next)} aria-label="Mes siguiente">›</a> : <span aria-hidden="true">›</span>}
+    {next<=lastMonth ? <a href={url(next)} aria-label="Mes siguiente"><span class="site-arrow" aria-hidden="true"></span></a> : <span aria-hidden="true"><span class="site-arrow"></span></span>}
   </div>
   <div class="calendar-grid">
     {calendarWeekdays.map(name=><span class="calendar-weekday">{name}</span>)}

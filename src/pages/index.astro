@@ -35,7 +35,9 @@ const structured = { '@context':'https://schema.org','@graph':[
           {bookingPosition==='last' && <BookingLink site={site} placement="home" />}
         </div>
       </div>
-      {home.image && <div class="hero-visual"><img src={home.image} alt={home.imageAlt} width="1120" height="900" fetchpriority="high" /></div>}
+      {home.image && <div class="hero-visual" data-monogram={home.heroMonogram ? 'true' : undefined}>
+        <div class="hero-image"><img src={home.image} alt={home.imageAlt} width="1120" height="900" fetchpriority="high" /></div>
+      </div>}
     </div>
   </section>
   {site.services.length > 0 && <section class="section wrap">

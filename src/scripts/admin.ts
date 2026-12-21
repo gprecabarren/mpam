@@ -13,6 +13,7 @@ const form = document.querySelector<HTMLFormElement>('#editor');
 const labels: Record<string,string> = {
   theme: 'Diseño publicado', publicDesigns: 'Permitir cambiar el diseño desde el sitio',
   showDesignPicker: 'Mostrar el selector de diseño en Inicio',
+  heroMonogram: 'Recortar la foto de portada con el monograma',
   appearance: 'Tipografía, botones y accesos', font: 'Tipografía de todo el sitio', buttons: 'Forma de los botones',
   floatingWhatsapp: 'Activar WhatsApp flotante', floatingLabel: 'Texto accesible del WhatsApp flotante',
   socials: 'Visibilidad de los iconos', 'socials.header': 'Menú superior', 'socials.footer': 'Pie de página',
@@ -53,6 +54,10 @@ const labels: Record<string,string> = {
   'bookingAccess.services': 'Acceso al final de Servicios', 'bookingAccess.footer': 'Acceso en el pie de página',
   privacy: 'Contenido de la política', sections:'Secciones de la política', 'privacy.contactTitle':'Título de solicitudes',
   'privacy.contactText':'Texto de solicitudes sobre datos', 'privacy.contactEmail':'Correo para solicitudes (si está vacío se usa el correo de contacto)',
+  terms: 'Términos y condiciones', 'terms.enabled': 'Publicar la página y sus enlaces',
+  'terms.footerLabel': 'Texto del enlace en el pie de página', 'terms.bookingLabel': 'Texto del enlace en la agenda',
+  'terms.contactTitle': 'Título del contacto de reservas', 'terms.contactText': 'Indicaciones de contacto',
+  'terms.contactEmail': 'Correo para cambios y cancelaciones (si está vacío se usa el correo de contacto)',
   demo: 'Modo demostración',
   price: 'Precio en pesos chilenos (CLP)', duration: 'Duración sugerida para horarios nuevos (minutos)', instructions: 'Indicaciones para la consulta',
   mercadoPagoEnabled: 'Ofrecer Mercado Pago cuando esté conectado', transfer: 'Transferencia bancaria',
@@ -521,7 +526,7 @@ async function init(form: HTMLFormElement) {
         box.append(make('summary',title),field(entry.seo,[...path,'seo'],(value) => { entry.seo = value; edited(); }));
         fields.append(box);
       };
-      for (const key of ['home','servicesPage','newsPage','location','about','opinions','booking']) {
+      for (const key of ['home','servicesPage','newsPage','location','about','opinions','booking','terms']) {
         renderSeo(site[key] as Data,[key],labelFor([key]));
       }
       for (const key of ['services','news']) {

@@ -15,6 +15,7 @@ const { theme } = Astro.props;
         </svg>
         <span>Cambiar diseño</span>
         <span class="design-current" data-design-current>{themes[theme].name}</span>
+        <span class="site-arrow is-down" aria-hidden="true"></span>
       </summary>
       <div class="design-options">
         <div class="design-buttons" role="group" aria-label="Diseños del sitio">

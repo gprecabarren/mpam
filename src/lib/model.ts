@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { themeIds } from './themes';
 import { bookingDefaults, bookingNav, bookingPath, transferDefaults } from './booking-options';
 import { privacyDefaults, privacySeoDefaults } from './privacy';
+import { termsDefaults } from './terms';
 import { aboutLabels, appearanceDefaults, feedbackDefaults, feedbackFormDefaults, feedbackPageDefaults, fontIds, homePortrait, locationLabels, locationMap, nexoProfile, newsCategories, seoDefaults } from './site-options';
 
 const theme = z.union([
@@ -30,6 +31,11 @@ const service = z.object({ slug, title: short, summary: body, content: body, ima
 const news = service.extend({ date: z.iso.date().or(z.literal('')), published: z.boolean(), categoryId: slug.or(z.literal('')).default('') });
 const category = z.object({ id: slug, slug: slug.refine((value) => value !== 'sin-categoria', 'Ruta reservada'), title: short.min(1), description: body });
 const document = z.object({ title: short, intro: body, seo });
+const policy = z.object({
+  kicker:short, title:short.min(1), intro:body, contactTitle:short, contactText:body,
+  contactEmail:z.email().or(z.literal('')).default(''),
+  sections:z.array(z.object({title:short.min(1),content:body})).max(24),
+});
 const bookingButton = (label:string) => z.object({visible:z.boolean(),label:short.min(1)}).default({visible:true,label});
 const rangedNumber = (min: number, max: number) => short.refine((value) => /^\d+$/.test(value) && Number(value) >= min && Number(value) <= max, `Ingresa un número entre ${min} y ${max}`);
 const transfer = z.object({
@@ -45,9 +51,8 @@ export const siteSchema = z.object({
   appearance: z.object({ font: z.enum(fontIds), buttons: z.enum(['theme','square','round']), floatingWhatsapp: z.boolean(), floatingLabel: short }).default(appearanceDefaults),
   seoSettings: z.object({ appendBrand: z.boolean(), shareImage: image, robotsIndex: z.boolean() }).default(seoDefaults),
   privacySeo: seo.prefault(privacySeoDefaults),
-  privacy: z.object({kicker:short,title:short.min(1),intro:body,contactTitle:short,contactText:body,contactEmail:z.email().or(z.literal('')).default(''),
-    sections:z.array(z.object({title:short.min(1),content:body})).max(24),
-  }).prefault(privacyDefaults),
+  privacy: policy.prefault(privacyDefaults),
+  terms: policy.extend({enabled:z.boolean(),footerLabel:short.min(1),bookingLabel:short.min(1),seo}).prefault(termsDefaults),
   colors: z.object({ canvas: color, accent: color, surface: color.default(''), ink: color.default(''), button: color.default(''), buttonText: color.default('') }),
   brand: z.object({ name: short, caption: short, logo: image, logoAlt: short, footer: body }),
   nav: z.array(navigation)
@@ -65,6 +70,7 @@ export const siteSchema = z.object({
   }).prefault({}),
   home: z.object({
     kicker: short, title: short, intro: body, primary: short, secondary: short, image, imageAlt: short,
+    heroMonogram: z.boolean().default(true),
     portrait: image.default(homePortrait.portrait), portraitAlt: short.default(homePortrait.portraitAlt),
     sectionTitle: short, sectionIntro: body, aboutLabel: short, newsTitle: short, contactTitle: short, seo,
     showHours: z.boolean().default(false), showDesignPicker:z.boolean().default(false),

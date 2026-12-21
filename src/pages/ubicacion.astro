@@ -44,7 +44,7 @@ const mapTitle = map.title || 'Concepción, Chile';
         </span>
         <h2 id="location-map-title">{mapTitle}</h2>
       </div>
-      <a class="button secondary" href={map.googleUrl} {...newTab}>{map.openLabel || 'Abrir en Google Maps'} <span aria-hidden="true">↗</span></a>
+      <a class="button secondary" href={map.googleUrl} {...newTab}>{map.openLabel || 'Abrir en Google Maps'} <span class="site-arrow is-external" aria-hidden="true"></span></a>
       {map.showMapPreview && <iframe class="city-map-preview" title="Vista general de Concepción en OpenStreetMap" loading="lazy"
         src="https://www.openstreetmap.org/export/embed.html?bbox=-73.110%2C-36.881%2C-72.977%2C-36.771&amp;layer=mapnik"></iframe>}
     </section>}
