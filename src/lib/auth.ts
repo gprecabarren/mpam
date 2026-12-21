@@ -7,22 +7,19 @@ const issuer = 'https://vercel.com';
 const jwks = createRemoteJWKSet(new URL('/.well-known/jwks', issuer));
 const session = 'mpam_admin';
 const attempt = 'mpam_login';
-export const sessionCookie = { path: '/', httpOnly: true, secure: true, sameSite: 'lax' } as const;
+const sessionCookie = { path: '/', httpOnly: true, secure: true, sameSite: 'lax' } as const;
 const callbackPath = '/api/auth/vercel/callback/';
 const allowed = () => setting('ADMIN_EMAILS').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 const key = () => new TextEncoder().encode(setting('ADMIN_SESSION_SECRET'));
 const random = () => randomBytes(32).toString('base64url');
 
-export function adminEmailAllowed(email: string) {
-  return allowed().includes(email);
-}
-export function sessionConfigured() {
+function sessionConfigured() {
   return key().length >= 32 && allowed().length > 0;
 }
 export function authConfigured() {
   return sessionConfigured() && !!(setting('VERCEL_APP_CLIENT_ID') && setting('VERCEL_APP_CLIENT_SECRET'));
 }
-export async function openEditorSession(ctx: APIContext, email: string, subject: string) {
+async function openEditorSession(ctx: APIContext, email: string, subject: string) {
   const token = await new SignJWT({email}).setProtectedHeader({alg:'HS256'}).setIssuer('mpam').setAudience('mpam-admin')
     .setSubject(subject).setIssuedAt().setExpirationTime('8h').sign(key());
   ctx.cookies.set(session, token, {...sessionCookie,maxAge:28800});

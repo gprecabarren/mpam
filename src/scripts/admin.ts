@@ -11,8 +11,7 @@ type Input = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 const form = document.querySelector<HTMLFormElement>('#editor');
 
 const labels: Record<string,string> = {
-  theme: 'Diseño publicado', publicDesigns: 'Permitir cambiar el diseño desde el sitio',
-  showDesignPicker: 'Mostrar el selector de diseño en Inicio',
+  theme: 'Diseño publicado', showDesignPicker: 'Mostrar «Cambiar diseño» en todo el sitio',
   heroMonogram: 'Recortar la foto de portada con el monograma',
   appearance: 'Tipografía, botones y accesos', font: 'Tipografía de todo el sitio', buttons: 'Forma de los botones',
   floatingWhatsapp: 'Activar WhatsApp flotante', floatingLabel: 'Texto accesible del WhatsApp flotante',
@@ -87,7 +86,7 @@ const fieldKeywords: Record<string,string> = {
   'appearance.buttons': 'esquinas borde forma redondas cuadradas redondeado',
   'appearance.floatingWhatsapp': 'whatsapp flotante globo activar desactivar',
   'location.schedule': 'tabla horario horarios días horas atención',
-  publicDesigns: 'selector público temas prueba pruebas cambiar diseño activar desactivar visitantes',
+  showDesignPicker: 'selector público temas prueba pruebas cambiar diseño activar desactivar visitantes',
   'location.map.enabled': 'ocultar mostrar mapa ubicación concepción',
   'location.linkedin': 'linkedin link red social', 'location.nexo':'nexo abogados red abogado perfil',
   'about.image': 'foto retrato fotografía perfil sobre mi',
@@ -313,8 +312,8 @@ async function init(form: HTMLFormElement) {
     }
     input.id = id;
     input.name = fullPath;
-    if (key === 'publicDesigns') {
-      const hint = make('small','Si lo desactivas, el sitio muestra solo el diseño publicado.');
+    if (key === 'showDesignPicker') {
+      const hint = make('small','Actívalo para que los visitantes puedan probar los temas en todas las páginas. Al desactivarlo, se aplica el diseño publicado.');
       hint.className = 'field-hint';
       hint.id = id + '-hint';
       input.setAttribute('aria-describedby',hint.id);

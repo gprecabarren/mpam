@@ -47,7 +47,7 @@ const unique = (items: { slug: string }[]) => new Set(items.map(({ slug }) => sl
 export const siteSchema = z.object({
   version: z.literal(2).default(2),
   seoRevision: z.literal(1).default(1),
-  theme, animation: z.boolean(), publicDesigns: z.boolean().default(true),
+  theme, animation: z.boolean(), showDesignPicker: z.boolean().default(false),
   appearance: z.object({ font: z.enum(fontIds), buttons: z.enum(['theme','square','round']), floatingWhatsapp: z.boolean(), floatingLabel: short }).default(appearanceDefaults),
   seoSettings: z.object({ appendBrand: z.boolean(), shareImage: image, robotsIndex: z.boolean() }).default(seoDefaults),
   privacySeo: seo.prefault(privacySeoDefaults),
@@ -73,7 +73,7 @@ export const siteSchema = z.object({
     heroMonogram: z.boolean().default(true),
     portrait: image.default(homePortrait.portrait), portraitAlt: short.default(homePortrait.portraitAlt),
     sectionTitle: short, sectionIntro: body, aboutLabel: short, newsTitle: short, contactTitle: short, seo,
-    showHours: z.boolean().default(false), showDesignPicker:z.boolean().default(false),
+    showHours: z.boolean().default(false),
   }),
   servicesPage: document.extend({ image: image.default('/images/servicios-ilustracion.webp'), imageAlt: short.default('') }),
   newsPage: document.extend({ image: image.default('/images/noticias-ilustracion.webp'), imageAlt: short.default('') }),

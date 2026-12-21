@@ -49,7 +49,7 @@ const schema = structured ? JSON.stringify(structured).replaceAll('<','\\u003c')
     <meta name="twitter:card" content="summary_large_image" />
     {site.brand.logo && <link rel="icon" href={site.brand.logo} />}
     {schema && <script type="application/ld+json" set:html={schema} />}
-    {site.publicDesigns && <script is:inline define:vars={{themeIds}}>
+    {site.showDesignPicker && <script is:inline define:vars={{themeIds}}>
       try {
         const root = document.documentElement;
         const selected = localStorage.getItem('mpam-design-preview');
@@ -74,7 +74,7 @@ const schema = structured ? JSON.stringify(structured).replaceAll('<','\\u003c')
           <SocialLinks location={location} visible={site.socials.header} iconsOnly />
         </nav>
       </div>
-      {site.publicDesigns && (path!=='/' || site.home.showDesignPicker) && <DesignPicker theme={site.theme} />}
+      {site.showDesignPicker && <DesignPicker theme={site.theme} />}
     </header>
     <main id="contenido"><slot /></main>
     <footer>

@@ -1,6 +1,5 @@
 ---
 import { authConfigured, denyCache, editor } from '../../lib/auth';
-import { emailAuthConfigured } from '../../lib/email-auth';
 import { adminGroups } from '../../lib/admin-sections';
 import BookingAdmin from '../../components/BookingAdmin.astro';
 import '../../styles/admin.css';
@@ -11,14 +10,10 @@ denyCache(Astro);
 Astro.response.headers.set('X-Robots-Tag','noindex, nofollow');
 const email = await editor(Astro);
 const enabled = authConfigured();
-const emailEnabled = emailAuthConfigured();
 const code = Astro.url.searchParams.get('error');
 const message = code === 'autorizacion' ? 'La cuenta indicada no tiene acceso a este panel.'
   : code === 'acceso' ? 'No se pudo iniciar sesión. Vuelve a intentarlo.'
-  : code === 'correo' ? 'No se pudo enviar el enlace. Espera un momento antes de volver a intentarlo.'
-  : code === 'enlace' ? 'Solicita un enlace nuevo y ábrelo en el mismo navegador.'
   : code === 'configuracion' ? 'El inicio de sesión todavía no está disponible para esta dirección.' : '';
-const emailSent = Astro.url.searchParams.get('correo') === 'enviado';
 ---
 <!doctype html>
 <html lang="es-CL">
@@ -122,22 +117,11 @@ const emailSent = Astro.url.searchParams.get('correo') === 'enviado';
           <h1 id="access-title">Panel de administrador</h1>
           <p>Accede para administrar el contenido, el diseño y las opiniones de MPAM.</p>
           {message && <p class="access-error" role="alert">{message}</p>}
-          {emailSent && <p class="access-notice" role="status">Enviamos un enlace a tu correo. Ábrelo en el mismo navegador.</p>}
           {enabled && <a class="vercel-login primary" href="/api/auth/vercel/login/">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 23 22H1Z" /></svg>
             <span>Continuar con Vercel</span><span class="site-arrow is-external" aria-hidden="true"></span>
           </a>}
-          {emailEnabled && <details class="access-email" open={!enabled || !!message || emailSent}>
-            <summary>Acceder con un enlace por correo</summary>
-            <form class="email-admin-login" action="/api/auth/email/login/" method="post">
-              <div class="field">
-                <label for="admin-email">Correo de MPAM</label>
-                <input type="email" id="admin-email" name="email" maxlength="254" autocomplete="email" required />
-              </div>
-              <button type="submit">Enviar enlace de acceso</button>
-            </form>
-          </details>}
-          {!enabled && !emailEnabled && <p>El acceso está pendiente de configuración.</p>}
+          {!enabled && <p>El acceso está pendiente de configuración.</p>}
         </section>
         <a class="access-back" href="/"><span class="site-arrow is-back" aria-hidden="true"></span> Volver al sitio</a>
       </main>

@@ -3,7 +3,7 @@ import { editorialSeo } from './seo-editorial';
 import { feedbackDefaults, homePortrait, nexoProfile, newsIllustrations, portrait } from './site-options';
 const seo = (title: string, description: string) => ({ title, description });
 export const defaults = siteSchema.parse({
-  theme: 'perla', animation: true, publicDesigns: true, colors: { canvas: '', accent: '' },
+  theme: 'perla', animation: true, colors: { canvas: '', accent: '' },
   brand: { name: 'María Paz Aliaga Moscoso', caption: 'Abogada', logo: '/images/monograma.svg', logoAlt: 'Monograma de María Paz Aliaga', footer: 'Asesoría en derecho chileno para personas, profesionales independientes y empresas.' },
   nav: [
     { href: '/', label: 'Inicio', visible: true },
