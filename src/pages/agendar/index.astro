@@ -83,13 +83,11 @@ const key=ready && captchaSiteKey(Astro.url);
             <div class="feedback-field"><label for="booking-name">Nombre</label><input id="booking-name" name="name" autocomplete="name" minlength="2" maxlength="100" required /></div>
             <div class="feedback-field">
               <label for="booking-email">Correo electrónico</label>
-              <input id="booking-email" name="email" type="email" autocomplete="email" maxlength="160" placeholder="nombre@dominio.cl" aria-describedby="booking-email-error" required />
-              <p id="booking-email-error" class="booking-field-error" aria-live="polite"></p>
+              <input id="booking-email" name="email" type="email" autocomplete="email" maxlength="160" required />
             </div>
             <div class="feedback-field">
               <label for="booking-phone">Teléfono chileno</label>
-              <input id="booking-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="24" placeholder="+56 9 1234 5678" aria-describedby="booking-phone-hint booking-phone-error" required />
-              <p id="booking-phone-hint">9 dígitos, con o sin +56. Ejemplos +56 9 1234 5678 y +56 41 212 3456.</p>
+              <input id="booking-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="24" placeholder="+56 9 1234 5678" aria-describedby="booking-phone-error" required />
               <p id="booking-phone-error" class="booking-field-error" aria-live="polite"></p>
             </div>
             <fieldset><legend>Medio de pago</legend><div class="booking-hours booking-methods">
@@ -125,25 +123,26 @@ const key=ready && captchaSiteKey(Astro.url);
   if (form) {
     const email=form.querySelector<HTMLInputElement>('#booking-email')!;
     const phone=form.querySelector<HTMLInputElement>('#booking-phone')!;
-    for (const {input,message,valid} of [
-      {input:email,message:bookingEmailError,valid:validBookingEmail},
-      {input:phone,message:bookingPhoneError,valid:normalizeChileanPhone},
-    ]) {
-      const feedback=document.getElementById(input.id+'-error')!;
-      const update=(show:boolean)=>{
-        const error=valid(input.value) ? '' : message;
-        input.setCustomValidity(error);
-        feedback.textContent=show ? error : '';
-        if (show && error) input.setAttribute('aria-invalid','true');
-        else input.removeAttribute('aria-invalid');
-      };
-      input.addEventListener('blur',()=>update(true));
-      input.addEventListener('input',()=>update(input.hasAttribute('aria-invalid')));
-      input.addEventListener('invalid',()=>update(true));
-    }
-    phone.addEventListener('blur',()=>{
+    const feedback=document.getElementById('booking-phone-error')!;
+    const updateEmail=()=>email.setCustomValidity(email.value && !validBookingEmail(email.value) ? bookingEmailError : '');
+    email.addEventListener('input',updateEmail);
+    email.addEventListener('change',updateEmail);
+    updateEmail();
+
+    const updatePhone=(show:boolean)=>{
       const formatted=normalizeChileanPhone(phone.value);
-      if (formatted) phone.value=displayChileanPhone(formatted);
+      const error=phone.value.trim() && !formatted ? bookingPhoneError : '';
+      phone.setCustomValidity(error);
+      feedback.textContent=show ? error : '';
+      if (show && error) phone.setAttribute('aria-invalid','true');
+      else phone.removeAttribute('aria-invalid');
+      return formatted;
+    };
+    phone.addEventListener('blur',()=>{
+      const formatted=updatePhone(true);
+      if(formatted) phone.value=displayChileanPhone(formatted);
     });
+    phone.addEventListener('input',()=>updatePhone(phone.hasAttribute('aria-invalid')));
+    phone.addEventListener('invalid',()=>updatePhone(true));
   }
 </script>

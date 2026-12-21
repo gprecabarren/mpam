@@ -13,7 +13,7 @@ const news = all.filter((item) => category ? item.categoryId === category.id : !
 const current = category?.slug || (uncategorized ? 'sin-categoria' : '');
 ---
 <Public site={site} {...document.seo} noIndex={!!current || document.seo.noIndex}>
-  <PublicHeader kicker="Noticias" title={document.title} intro={document.intro} image={document.image} imageAlt={document.imageAlt} />
+  <PublicHeader kicker="Noticias" title={document.title} intro={document.intro} image={document.image} imageAlt={document.imageAlt} class="news-header" />
   <section class="section wrap news-index" aria-label="Publicaciones">
     <nav class="news-filters" aria-label="Filtrar publicaciones por categoría">
       <a href="/noticias/" aria-current={!current ? 'page' : undefined}>Todas</a>
@@ -27,7 +27,7 @@ const current = category?.slug || (uncategorized ? 'sin-categoria' : '');
 
 <style>
   @media (min-width: 900px) {
-    .news-index { width: min(100% - 7rem, 1160px); margin-inline: auto; }
+    .news-index, :global(.news-header .wrap) { width: min(100% - 6rem,1260px); margin-inline: auto; }
     .news-index .news-filters { gap: .72rem; margin-bottom: 2.25rem; }
     .news-index :global(.cards) { grid-template-columns: repeat(auto-fit,minmax(18rem,1fr)); gap: 1.65rem; }
   }

@@ -1,4 +1,4 @@
-export const bookingEmailError='Ingresa un correo válido, por ejemplo nombre@dominio.cl.';
+export const bookingEmailError='Revisa el correo electrónico.';
 export const bookingPhoneError='Ingresa un teléfono chileno de 9 dígitos, por ejemplo +56 9 1234 5678 o +56 41 212 3456.';
 
 export function validBookingEmail(value:string) {

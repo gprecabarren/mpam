@@ -17,7 +17,8 @@ export const POST: APIRoute = async (ctx) => {
     const input = bookingInput.safeParse(Object.fromEntries(body));
     if (!input.success) {
       const field=input.error.issues[0]?.path[0];
-      return reject(field==='email'?'correo':field==='phone'?'telefono':'datos',day);
+      const entered=(field==='email' || field==='phone') && body.get(field)?.trim();
+      return reject(entered ? (field==='email'?'correo':'telefono') : 'datos',day);
     }
     const {site} = await loadContent(ctx.url,true);
     if (!publicPaymentMethods(ctx.url,site.booking)[input.data.method]) return reject('cerrado',day);

@@ -9,7 +9,7 @@ const {privacy}=site;
 const contact=privacy.contactEmail || site.location.email;
 ---
 <Public site={site} {...site.privacySeo}>
-  <PublicHeader kicker={privacy.kicker} title={privacy.title} intro={privacy.intro} />
+  <PublicHeader kicker={privacy.kicker} title={privacy.title} intro={privacy.intro} class="privacy-header" />
   <article class="wrap section privacy-content">
     {privacy.sections.map(({title,content})=><section>
       <h2>{title}</h2>
@@ -29,4 +29,7 @@ const contact=privacy.contactEmail || site.location.email;
   .privacy-content h2 { font-size: clamp(1.35rem,2.5vw,1.95rem); }
   .privacy-content p { margin-top: .75rem; }
   .privacy-content .privacy-contact { padding: 1.2rem clamp(1rem,2.5vw,1.65rem); border: 1px solid var(--line); background: var(--paper); }
+  @media (min-width: 900px) {
+    .privacy-content, :global(.privacy-header .wrap) { width: min(100% - 4.75rem,1080px); max-width: none; }
+  }
 </style>

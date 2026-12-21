@@ -1,8 +1,8 @@
 ---
-interface Props { kicker: string; title: string; intro?: string; image?: string; imageAlt?: string }
-const {kicker,title,intro,image,imageAlt=''}=Astro.props;
+interface Props { kicker: string; title: string; intro?: string; image?: string; imageAlt?: string; class?:string }
+const {kicker,title,intro,image,imageAlt='',class:headerClass}=Astro.props;
 ---
-<div class="subhero">
+<div class:list={['subhero',headerClass]}>
   <div class:list={['wrap', image ? 'subhero-grid' : 'reading']}>
     <div>
       <p class="eyebrow">{kicker}</p>
