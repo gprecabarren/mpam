@@ -1,9 +1,11 @@
 ---
 import Public from '../../layouts/Public.astro';
 import PublicHeader from '../../components/PublicHeader.astro';
+import PublicBookingCalendar from '../../components/PublicBookingCalendar.astro';
 import { loadContent } from '../../lib/content';
-import { availableSlots, availabilityEnabled, bookingCaptchaAction, bookingDate, bookingDay, bookingHour, pesos, publicPaymentMethods, type Slot } from '../../lib/booking';
-import { bookingHoldMinutes, bookingPath } from '../../lib/booking-options';
+import { availableSlots, availabilityEnabled, bookingCaptchaAction, bookingDay, bookingHour, pesos, publicPaymentMethods, type Slot } from '../../lib/booking';
+import { bookingHoldMinutes } from '../../lib/booking-options';
+import { addDays, calendarDayLabel, chileDay } from '../../lib/booking-calendar';
 import { captchaSiteKey } from '../../lib/captcha';
 const {site}=await loadContent(Astro.url);
 Astro.response.headers.set('Cache-Control','private, no-store');
@@ -15,7 +17,7 @@ const transferThreshold = Date.now() + Number(booking.transfer.minimumHours)*360
 let slots:Slot[] = [];
 let unavailable = false;
 if (showAvailability) {
-  try { slots=await availableSlots(); } catch { unavailable=true; }
+  try { slots=await availableSlots(booking.demo); } catch { unavailable=true; }
 }
 const days = new Map<string,Slot[]>();
 for (const slot of slots) {
@@ -25,7 +27,13 @@ for (const slot of slots) {
   days.set(day,hours);
 }
 const requested=Astro.url.searchParams.get('dia') || '';
-const day=days.has(requested) ? requested : (days.keys().next().value || '');
+const requestedMonth=Astro.url.searchParams.get('mes') || requested.slice(0,7);
+const today=chileDay();
+const firstMonth=today.slice(0,7);
+const lastMonth=addDays(today,120).slice(0,7);
+const month=/^\d{4}-(?:0[1-9]|1[0-2])$/.test(requestedMonth) && requestedMonth>=firstMonth && requestedMonth<=lastMonth
+  ? requestedMonth : (days.keys().next().value?.slice(0,7) || firstMonth);
+const day=days.has(requested) && requested.startsWith(month) ? requested : ([...days.keys()].find(key=>key.startsWith(month)) || '');
 const current=days.get(day) || [];
 const transferForDay = methods.transfer && current.some(slot=>Date.parse(slot.starts_at)>=transferThreshold);
 const offered = methods.transfer && !methods.mercadopago ? current.filter(slot=>Date.parse(slot.starts_at)>=transferThreshold) : current;
@@ -41,12 +49,13 @@ const errorCode=Astro.url.searchParams.get('error') || '';
 const message=Object.hasOwn(errors,errorCode) ? errors[errorCode] : '';
 const key=ready && captchaSiteKey(Astro.url);
 ---
-<Public site={site} {...booking.seo} noIndex={!showAvailability || !!requested || booking.seo.noIndex} measure={false}>
+<Public site={site} {...booking.seo} noIndex={!showAvailability || booking.demo || !!requestedMonth || booking.seo.noIndex} measure={false}>
   <PublicHeader kicker="Agenda" title={booking.title} intro={booking.intro} />
   <section class="wrap section booking-grid">
     <aside class="location-panel">
       <h2>{booking.offer}</h2>
-      {booking.price && <p class="booking-price">{pesos.format(Number(booking.price))} CLP</p>}
+      {booking.demo && <p class="booking-demo"><strong>Agenda de demostración.</strong> Los horarios, el monto y los datos bancarios son de prueba. No hagas una transferencia real.</p>}
+      {booking.price && <p class="booking-price">{booking.demo?'Monto de prueba · ':''}{pesos.format(Number(booking.price))} CLP</p>}
       <p>Hora de Chile continental.</p>
       {booking.instructions && <p class="booking-instructions">{booking.instructions}</p>}
       {methods.mercadopago && <p class="booking-instructions">Mercado Pago mantiene tu horario por {bookingHoldMinutes} minutos para completar el pago.</p>}
@@ -56,16 +65,12 @@ const key=ready && captchaSiteKey(Astro.url);
       <h2>Horarios disponibles</h2>
       {message && <p class="booking-error" role="alert">{message}</p>}
       {!showAvailability || unavailable ? <p>La reserva en línea no está disponible en este momento. Puedes <a href="/ubicacion/">contactar a María Paz Aliaga</a> para consultar por una hora.</p>
-       : !current.length ? <p>Por ahora no hay horas disponibles. Puedes volver a revisar más adelante.</p> :
+       :
         <>
-          <form class="booking-day" method="get" action={bookingPath}>
-            <label for="booking-day">Día</label>
-            <select name="dia" id="booking-day">
-              {[...days].map(([key,hours])=><option value={key} selected={key===day}>{bookingDate.format(new Date(hours[0].starts_at))}</option>)}
-            </select>
-            <button class="button secondary" type="submit">Ver horas</button>
-          </form>
-          {!canBook && <><div class="booking-hours">{current.map(slot=><span>{bookingHour.format(new Date(slot.starts_at))}–{bookingHour.format(new Date(slot.ends_at))}</span>)}</div>
+          <PublicBookingCalendar month={month} day={day} available={new Set(days.keys())} firstMonth={firstMonth} lastMonth={lastMonth} />
+          {day && <h3 class="calendar-selection">{calendarDayLabel(day)}</h3>}
+          {!current.length && <p>Este mes no tiene horas disponibles. Puedes revisar el mes siguiente.</p>}
+          {!!current.length && !canBook && <><div class="booking-hours">{current.map(slot=><span>{bookingHour.format(new Date(slot.starts_at))}–{bookingHour.format(new Date(slot.ends_at))}</span>)}</div>
             <p>Para consultar por estas horas, <a href="/ubicacion/">contacta a María Paz Aliaga</a>.</p></>}
           {canBook && <form class="booking-form" method="post" action="/api/booking/checkout/">
             <input type="hidden" name="day" value={day} />

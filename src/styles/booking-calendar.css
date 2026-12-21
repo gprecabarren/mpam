@@ -1,0 +1,24 @@
+.agenda-calendar {
+  --calendar-line: var(--line, var(--workspace-line));
+  --calendar-text: var(--ink, var(--workspace-dark));
+  --calendar-muted: var(--muted, var(--workspace-muted));
+  --calendar-soft: var(--soft, #f2e8d8);
+  --calendar-accent: var(--accent, #6b4b31);
+  --calendar-surface: var(--paper, var(--workspace-paper));
+  min-width: 0;
+}
+.calendar-toolbar { display: grid; grid-template-columns: 2.75rem minmax(0,1fr) 2.75rem; align-items: center; gap: .5rem; margin-block: .75rem 1rem; }
+.calendar-toolbar strong { text-align: center; text-transform: capitalize; }
+.calendar-toolbar > :is(a,button,span) { display: grid; place-items: center; min-height: 44px; padding: 0; border: 1px solid var(--calendar-line); border-radius: .4rem; background: var(--calendar-surface); color: var(--calendar-text); text-decoration: none; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: clamp(.1rem,.6vw,.38rem); }
+.calendar-grid > :is(a,button,span) { min-width: 0; display: grid; place-items: center; }
+.calendar-grid .calendar-weekday { color: var(--calendar-muted); font-size: clamp(.58rem,2.7vw,.82rem); font-weight: 700; min-height: 26px; }
+.calendar-grid .calendar-day { min-height: clamp(36px,8vw,52px); padding: .1rem 0; border: 1px solid transparent; border-radius: .42rem; background: transparent; color: var(--calendar-muted); font: inherit; text-decoration: none; line-height: 1.05; }
+.calendar-grid :is(a,button).calendar-day { border-color: var(--calendar-line); color: var(--calendar-text); cursor: pointer; }
+.calendar-grid .calendar-day[data-available] { background: var(--calendar-soft); font-weight: 700; }
+.calendar-grid .calendar-day:hover:is(a,button) { border-color: var(--calendar-accent); }
+.calendar-grid .calendar-day:is([aria-current="date"],[aria-pressed="true"]) { border-color: var(--calendar-accent); outline: 1px solid var(--calendar-accent); font-weight: 700; }
+.calendar-day small { font-size: .64rem; color: var(--calendar-muted); }
+.calendar-day[data-available]::after { content: ''; width: .3rem; height: .3rem; border-radius: 50%; background: var(--calendar-accent); }
+.calendar-day:has(small)::after { display: none; }
+.calendar-selection { margin-block: 1rem .8rem; font-size: 1.08rem; }

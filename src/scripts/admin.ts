@@ -47,6 +47,7 @@ const labels: Record<string,string> = {
   map: 'Tarjeta de la ciudad', 'map.enabled': 'Mostrar enlace a Google Maps', 'map.title': 'Ciudad o título de la tarjeta', openLabel: 'Texto del botón de Google Maps',
   googleUrl: 'Enlace para abrir Google Maps', showMapPreview: 'Mostrar vista compacta del mapa',
   booking: 'Agenda', 'booking.enabled': 'Activar las reservas públicas', offer: 'Nombre de la consulta',
+  demo: 'Modo demostración',
   price: 'Precio en pesos chilenos (CLP)', duration: 'Duración sugerida para horarios nuevos (minutos)', instructions: 'Indicaciones para la consulta',
   mercadoPagoEnabled: 'Ofrecer Mercado Pago cuando esté conectado', transfer: 'Transferencia bancaria',
   'transfer.enabled': 'Aceptar transferencias bancarias', 'transfer.holder': 'Titular de la cuenta', 'transfer.rut': 'RUT del titular',
@@ -113,6 +114,7 @@ async function init(form: HTMLFormElement) {
   const overview = document.querySelector<HTMLElement>('#workspace-overview')!;
   const inbox = document.querySelector<HTMLElement>('[data-inbox]')!;
   const bookingAdmin = document.querySelector<HTMLElement>('[data-booking-admin]')!;
+  const bookingHelp = document.querySelector<HTMLElement>('[data-booking-help]')!;
   const menu = document.querySelector<HTMLButtonElement>('[data-workspace-menu]')!;
   const search = document.querySelector<HTMLInputElement>('#editor-search')!;
   const searchPanel = search.closest('.workspace-search')!;
@@ -530,6 +532,7 @@ async function init(form: HTMLFormElement) {
     overview.hidden = active.id !== 'resumen';
     inbox.hidden = active.id !== 'moderacion';
     bookingAdmin.hidden = active.id !== 'reservas';
+    bookingHelp.hidden = active.id !== 'agenda';
     form.hidden = !active.keys.length;
     for (const link of sectionMenu.querySelectorAll<HTMLAnchorElement>('[data-section-link]')) {
       if (link.dataset.sectionLink === active.id) link.setAttribute('aria-current','page');

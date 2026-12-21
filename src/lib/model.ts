@@ -52,7 +52,7 @@ export const siteSchema = z.object({
   booking: document.extend({
     enabled: z.boolean(), offer: short.min(1), price: z.string().regex(/^(?:[1-9][0-9]{2,6})?$/, 'Ingresa un monto en pesos, sin puntos ni símbolos'),
     duration: z.string().regex(/^(?:[1-9][0-9]|1[0-7][0-9]|180)$/, 'Ingresa una duración de 10 a 180 minutos'), instructions: body,
-    mercadoPagoEnabled: z.boolean().default(true), transfer: transfer.default(transferDefaults),
+    demo: z.boolean().default(false), mercadoPagoEnabled: z.boolean().default(true), transfer: transfer.default(transferDefaults),
   }).prefault(bookingDefaults),
   home: z.object({
     kicker: short, title: short, intro: body, primary: short, secondary: short, image, imageAlt: short,

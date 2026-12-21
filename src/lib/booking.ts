@@ -15,8 +15,8 @@ export const bookingInput = z.object({
   slot:z.uuid(), name:z.string().trim().min(2).max(100), email:z.email().max(160).transform(s=>s.toLowerCase()),
   method:z.enum(['mercadopago','transfer']).default('mercadopago'),
 });
-export type Slot = { id:string; starts_at:string; ends_at:string; enabled?:boolean };
-type TransferDetails = Pick<Site['booking']['transfer'],'holder'|'rut'|'bank'|'accountType'|'accountNumber'|'email'|'instructions'>;
+export type Slot = { id:string; starts_at:string; ends_at:string; enabled?:boolean; is_demo?:boolean };
+type TransferDetails = Pick<Site['booking']['transfer'],'holder'|'rut'|'bank'|'accountType'|'accountNumber'|'email'|'instructions'> & {demo?:boolean};
 export type Booking = {
   id:string; starts_at:string; ends_at:string; offer:string; status:string; checkout_until:string; hold_until:string; amount:number;
   payment_method:'mercadopago'|'transfer'; transfer_details:TransferDetails|null; transfer_notified_at:string|null;
@@ -27,20 +27,28 @@ const notificationSecret = () => setting('MPAM_MERCADOPAGO_WEBHOOK_SECRET');
 const testMode = () => setting('MPAM_MERCADOPAGO_MODE') === 'test';
 export const paymentsConfigured = () => !!(databaseEnabled() && accessToken() && notificationSecret());
 export const checkoutConfigured = (url:URL) => url.origin === officialOrigin() && paymentsConfigured() && !testMode() && !!captchaSiteKey(url);
-export const transferConfigured = (config:Site['booking']['transfer']) => !!(config.holder && /\d{6}/.test(config.rut.replaceAll('.','')) && config.bank && config.accountType && /\d/.test(config.accountNumber));
+export function transferConfigured(config:Site['booking']['transfer'], demo=false) {
+  const validFields = !!(config.holder && /^[\d.]{6,10}-[0-9kK]$/.test(config.rut) && config.bank && config.accountType && /\d/.test(config.accountNumber));
+  return validFields && (demo || (/[1-9]/.test(config.rut.split('-')[0]) && /[1-9]/.test(config.accountNumber) && !/demostraci[oó]n|prueba|ficticio/i.test(config.bank)));
+}
 export const availabilityEnabled = (url:URL) => url.origin === officialOrigin() && databaseEnabled();
 export function publicPaymentMethods(url:URL, config:Site['booking']) {
   const active = config.enabled && !!config.price;
   return {
-    mercadopago: active && config.mercadoPagoEnabled && checkoutConfigured(url),
-    transfer: active && config.transfer.enabled && transferConfigured(config.transfer) && availabilityEnabled(url) && !!captchaSiteKey(url),
+    mercadopago: active && !config.demo && config.mercadoPagoEnabled && checkoutConfigured(url),
+    transfer: active && config.transfer.enabled && transferConfigured(config.transfer,config.demo) && availabilityEnabled(url) && !!captchaSiteKey(url),
   };
 }
 
-export async function availableSlots() {
-  const {data,error} = await siteDatabase().rpc('mpam_available_slots');
+export async function availableSlots(demo:boolean) {
+  const {data,error} = await siteDatabase().rpc('mpam_open_calendar_slots',{p_demo:demo});
   if (error) throw error;
   return (data || []) as Slot[];
+}
+export async function slotIsInCalendar(id:string,demo:boolean) {
+  const {data,error}=await siteDatabase().from('mpam_slots').select('id').eq('id',id).eq('is_demo',demo).maybeSingle();
+  if(error)throw error;
+  return !!data;
 }
 async function mercadoPago(path:string, method='GET', payload?:object) {
   const response = await fetch('https://api.mercadopago.com'+path,{
@@ -86,7 +94,7 @@ export async function createCheckout(input:z.infer<typeof bookingInput>, offer:s
 
 export async function createTransfer(input:z.infer<typeof bookingInput>, config:Site['booking']) {
   const {holder,rut,bank,accountType,accountNumber,email,instructions,windowMinutes,reviewHours,minimumHours}=config.transfer;
-  const details:TransferDetails={holder,rut,bank,accountType,accountNumber,email,instructions};
+  const details:TransferDetails={holder,rut,bank,accountType,accountNumber,email,instructions,demo:config.demo};
   const {data,error}=await siteDatabase().rpc('mpam_hold_transfer',{
     p_slot:input.slot,p_name:input.name,p_email:input.email,p_offer:config.offer,p_amount:Number(config.price),
     p_window:Number(windowMinutes),p_review:Number(reviewHours),p_lead:Number(minimumHours),p_details:details,

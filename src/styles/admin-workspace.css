@@ -142,6 +142,14 @@
 .transfer-review { margin-top: .6rem; }
 .transfer-review label { flex-basis: 100%; }
 .booking-admin-slot small { color: var(--workspace-muted); }
+.booking-calendar-workspace { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,.9fr); align-items: start; gap: 1rem; }
+.booking-copy-day { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; margin-top: 1rem; }
+.booking-copy-day[hidden] { display: none; }
+.booking-copy-day .field { flex: 1 1 10rem; }
+.booking-transfer-help { margin-bottom: 1rem; }
+.booking-transfer-help summary { font-weight: 700; cursor: pointer; }
+.booking-transfer-help ol { padding-inline-start: 1.4rem; }
+@media (max-width: 750px) { .booking-calendar-workspace { grid-template-columns: minmax(0,1fr); } }
 @media (max-width: 780px) {
   .workspace { display: block; }
   .workspace-sidebar { position: relative; height: auto; overflow: visible; }

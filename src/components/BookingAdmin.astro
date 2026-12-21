@@ -1,22 +1,61 @@
+---
+import { calendarWeekdays } from '../lib/booking-calendar';
+import '../styles/booking-calendar.css';
+---
 <section class="booking-admin" data-booking-admin aria-labelledby="workspace-title" hidden>
   <p role="status" data-booking-admin-status>Cargando agenda…</p>
   <p data-booking-payment-status></p>
   <div class="booking-admin-links"><a href="#agenda" data-section-link="agenda">Configurar agenda y medios de pago</a><a href="/agendar/" target="_blank" rel="noopener">Ver agenda pública ↗</a></div>
+  <div class="booking-calendar-workspace">
+    <div class="booking-admin-list agenda-calendar">
+      <h2>Calendario</h2>
+      <label class="inbox-filter">Ver calendario <select data-calendar-mode><option value="real">Horarios reales</option><option value="demo">Horarios de demostración</option></select></label>
+      <div class="calendar-toolbar">
+        <button type="button" aria-label="Mes anterior" data-calendar-prev>‹</button>
+        <strong aria-live="polite" data-calendar-month></strong>
+        <button type="button" aria-label="Mes siguiente" data-calendar-next>›</button>
+      </div>
+      <div class="calendar-grid" aria-hidden="true">{calendarWeekdays.map(day=><span class="calendar-weekday">{day}</span>)}</div>
+      <div class="calendar-grid" aria-label="Seleccionar día" data-calendar-days></div>
+    </div>
+    <div class="booking-admin-list">
+      <h2 data-calendar-selection>Horarios del día</h2>
+      <ul data-booking-slots></ul>
+      <button class="primary" type="button" data-add-slot>Agregar hora a este día</button>
+      <form class="booking-copy-day" data-calendar-copy hidden>
+        <div class="field"><label for="calendar-copy-date">Copiar estas horas a otra fecha</label><input id="calendar-copy-date" type="date" name="target" required /></div>
+        <button type="submit">Copiar horas</button>
+      </form>
+    </div>
+  </div>
   <form class="booking-admin-slot" data-booking-slot>
     <h2 data-slot-title>Agregar hora disponible</h2>
     <input name="id" type="hidden" />
-    <div class="field"><label for="agenda-date">Fecha</label><input id="agenda-date" type="date" name="day" required /></div>
+    <div class="field"><label for="agenda-date">Fecha seleccionada</label><input id="agenda-date" type="date" name="day" required /></div>
     <div class="field"><label for="agenda-time">Hora de Chile continental</label><input id="agenda-time" type="time" name="time" required /></div>
     <div class="field"><label for="agenda-duration">Duración en minutos</label><input id="agenda-duration" type="number" name="duration" min="10" max="180" required /></div>
     <div class="field" data-slot-repeat><label for="agenda-weeks">Cantidad de semanas</label><input id="agenda-weeks" type="number" name="weeks" min="1" max="12" value="1" required /><small>1 agrega una sola fecha. Usa un número mayor para repetir el mismo día y hora.</small></div>
     <label><input name="enabled" type="checkbox" checked /> Mostrar a visitantes</label>
     <div><button type="submit" class="primary">Guardar horario</button> <button type="reset" data-slot-cancel hidden>Salir de la edición</button></div>
   </form>
-  <div class="booking-admin-list"><h2>Próximos horarios</h2><ul data-booking-slots></ul></div>
   <div class="booking-admin-list">
     <h2>Reservas y pagos</h2>
     <label class="inbox-filter">Mostrar <select data-booking-filter><option value="all">Todas las reservas</option><option value="transfers">Transferencias por revisar</option></select></label>
     <ul data-booking-reservations></ul>
     <div class="inbox-controls"><button type="button" data-booking-prev hidden>Anteriores</button><button type="button" data-booking-next hidden>Siguiente página</button></div>
   </div>
+</section>
+
+<section class="booking-admin-list booking-transfer-help" data-booking-help hidden>
+  <details open>
+    <summary>Cómo funcionan la agenda y la transferencia</summary>
+    <ol>
+      <li>En Horarios y reservas, selecciona un día en el calendario. Agrega las horas disponibles o cópialas a otra fecha.</li>
+      <li>Define el precio en pesos, completa los datos de la cuenta y activa «Aceptar transferencias bancarias». Guarda los cambios para publicar.</li>
+      <li>Al elegir una hora, la persona ve los datos bancarios, los puede copiar y después registra el número de operación de su comprobante.</li>
+      <li>En Reservas y pagos, filtra por «Transferencias por revisar». Comprueba el abono y el monto en la cuenta bancaria antes de confirmar la hora. Si el aviso es incorrecto, puedes rechazarlo y liberar el horario.</li>
+      <li>La persona puede volver a su enlace para consultar el estado. Los plazos para avisar y revisar se pueden ajustar aquí.</li>
+    </ol>
+    <p><strong>Para pasar a datos reales:</strong> agrega horarios en «Horarios reales», sustituye el monto y la cuenta de ejemplo, y desactiva «Modo demostración». Las horas de prueba se mantienen en su propio calendario.</p>
+  </details>
 </section>

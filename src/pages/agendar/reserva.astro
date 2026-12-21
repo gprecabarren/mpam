@@ -21,6 +21,7 @@ if (ref.success && databaseEnabled()) {
 }
 const confirmed=booking?.status==='paid';
 const transfer=booking?.payment_method==='transfer';
+const demo=booking?.transfer_details?.demo===true;
 const notified=!!booking?.transfer_notified_at;
 const active=booking?.status==='held' && Date.parse(booking.hold_until)>Date.now();
 const showTransfer=active && transfer && !notified && booking?.transfer_details;
@@ -30,18 +31,26 @@ const title=confirmed ? 'Hora confirmada' : !booking ? 'Reserva no disponible' :
 const alert={referencia:'Ingresa el número de operación que aparece en el comprobante.',plazo:'El plazo para avisar la transferencia ya venció.',aviso:'No pudimos registrar el aviso. Vuelve a intentarlo.'};
 const error=Astro.url.searchParams.get('error') || '';
 const formatTime=(value:string)=>`${bookingDate.format(new Date(value))} a las ${bookingHour.format(new Date(value))}`;
+const bankData = showTransfer ? [
+  ['Nombre',showTransfer.holder], ['RUT',showTransfer.rut.replaceAll('.','')], ['Banco',showTransfer.bank],
+  ['Tipo de cuenta',showTransfer.accountType], ['Número de cuenta',showTransfer.accountNumber.replace(/[ -]/g,'')], ['Correo',showTransfer.email],
+].filter(([,value])=>!!value) : [];
+const clipboardText=bankData.map(([label,value])=>`${label}: ${value}`).join('\n');
 ---
 <Public site={site} title={title} description="" noIndex measure={false}>
   <section class="wrap section reading">
     <h1>{title}</h1>
+    {demo && <p class="booking-demo"><strong>Reserva de demostración.</strong> Usa un folio inventado. Estos datos no corresponden a una cuenta receptora y no debes transferir dinero.</p>}
     {booking && <p class="lead">{booking.offer} · {formatTime(booking.starts_at)}, hora de Chile continental.</p>}
     {Object.hasOwn(alert,error) && <p class="booking-error" role="alert">{alert[error as keyof typeof alert]}</p>}
     {showTransfer && booking && <div class="location-panel booking-transfer">
-      <p>Transfiere <strong>{pesos.format(booking.amount)} CLP</strong> y avisa el pago antes del {formatTime(booking.checkout_until)}.</p>
+      <p>{demo ? 'Monto simulado: ' : 'Transfiere '}<strong>{pesos.format(booking.amount)} CLP</strong>. {demo?'Puedes practicar el aviso':'Avisa el pago'} antes del {formatTime(booking.checkout_until)}.</p>
       <dl>
-        {Object.entries({Titular:showTransfer.holder,RUT:showTransfer.rut,Banco:showTransfer.bank,Cuenta:showTransfer.accountType,'Número de cuenta':showTransfer.accountNumber,Correo:showTransfer.email})
-          .filter(([,value])=>!!value).map(([label,value])=><div><dt>{label}</dt><dd>{value}</dd></div>)}
+        {bankData.map(([label,value])=><div><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>
+      <button type="button" class="button secondary" data-copy-bank>Copiar datos bancarios</button>
+      <p class="booking-copy-status" role="status" data-copy-bank-status></p>
+      <textarea readonly hidden rows="6" aria-label="Datos bancarios en texto" data-bank-text>{clipboardText}</textarea>
       {showTransfer.instructions && <p class="booking-instructions">{showTransfer.instructions}</p>}
       <form class="booking-form" method="post" action="/api/booking/transfer-notice/">
         <input type="hidden" name="ref" value={booking.id} />
@@ -50,7 +59,7 @@ const formatTime=(value:string)=>`${bookingDate.format(new Date(value))} a las $
           <input id="transfer-reference" name="reference" required minlength="3" maxlength="80" autocomplete="off" />
           <p>Lo encontrarás en el comprobante de tu banco.</p>
         </div>
-        <button type="submit" class="button">Avisar que transferí</button>
+        <button type="submit" class="button">{demo?'Simular aviso de pago':'Avisar que transferí'}</button>
       </form>
     </div>}
     {!confirmed && active && transfer && notified && <p class="lead">Recibimos tu aviso. Guarda esta página para consultar el estado. El horario queda apartado hasta el {formatTime(booking!.hold_until)} mientras se revisa el abono.</p>}
@@ -62,3 +71,22 @@ const formatTime=(value:string)=>`${bookingDate.format(new Date(value))} a las $
     </div>
   </section>
 </Public>
+
+<script>
+  const copy=document.querySelector<HTMLButtonElement>('[data-copy-bank]');
+  const text=document.querySelector<HTMLTextAreaElement>('[data-bank-text]');
+  const status=document.querySelector<HTMLElement>('[data-copy-bank-status]');
+  if (copy && text && status) {
+    copy.addEventListener('click',async()=>{
+      try {
+        await navigator.clipboard.writeText(text.value.trim());
+        status.textContent='Datos copiados. Pégalos en tu app bancaria para comprobar el formato.';
+      } catch {
+        text.hidden=false;
+        text.focus();
+        text.select();
+        status.textContent='Selecciona y copia los datos de este recuadro.';
+      }
+    });
+  }
+</script>

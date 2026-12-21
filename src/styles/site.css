@@ -248,9 +248,7 @@ body:has([data-measurement]:not([hidden])) .floating-whatsapp { visibility: hidd
 .booking-grid { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 1.35rem; align-items: start; }
 .booking-price { font-size: 1.4rem; font-weight: 700; }
 .booking-instructions { margin-top: .85rem; white-space: pre-line; }
-.booking-day, .booking-hours { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; }
-.booking-day { margin-block: 1.15rem; }
-.booking-day select { min-width: 0; max-width: 100%; border: 1px solid var(--line); padding: .65rem; background: var(--paper); color: var(--ink); font: inherit; }
+.booking-hours { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; }
 .booking-form { display: grid; gap: 1rem; }
 .booking-form fieldset { padding: .65rem; border: 1px solid var(--line); min-width: 0; }
 .booking-hours > :is(label,span) { display: inline-flex; gap: .5rem; align-items: center; padding: .48rem .68rem; border: 1px solid var(--line); }
@@ -261,6 +259,9 @@ body:has([data-measurement]:not([hidden])) .floating-whatsapp { visibility: hidd
 .booking-transfer dt { font-weight: 700; }
 .booking-transfer dd { margin: 0; overflow-wrap: anywhere; }
 .booking-transfer form { margin-top: 1.1rem; }
+.booking-transfer textarea { width: 100%; padding: .55rem; background: var(--paper); color: var(--ink); border: 1px solid var(--line); }
+.booking-copy-status:not(:empty) { margin-block: .55rem; }
+.booking-demo { padding: .7rem .9rem; margin-block: .8rem; border-inline-start: 3px solid var(--accent); background: var(--soft); color: var(--ink); }
 .booking-form > button { justify-self: start; }
 .booking-error { border-inline-start: 3px solid var(--accent); margin-block: .6rem; padding-inline-start: .7rem; }
 @media (max-width: 720px) { .booking-grid { grid-template-columns: minmax(0,1fr); } }
