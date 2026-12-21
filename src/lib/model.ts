@@ -71,6 +71,7 @@ export const siteSchema = z.object({
   home: z.object({
     kicker: short, title: short, intro: body, primary: short, secondary: short, image, imageAlt: short,
     heroMonogram: z.boolean().default(true),
+    heroMonogramColor: color.default('#C9A24A'),
     portrait: image.default(homePortrait.portrait), portraitAlt: short.default(homePortrait.portraitAlt),
     sectionTitle: short, sectionIntro: body, aboutLabel: short, newsTitle: short, contactTitle: short, seo,
     showHours: z.boolean().default(false),

@@ -2,7 +2,8 @@
 import { z } from 'zod';
 import Public from '../../layouts/Public.astro';
 import { databaseEnabled, loadContent } from '../../lib/content';
-import { bookingDate, bookingHour, getBooking, paymentsConfigured, pesos, reconcilePayment, type Booking } from '../../lib/booking';
+import { bookingDate, bookingHour, getBooking, paymentsConfigured, pesos, reconcilePayment, transferFields, type Booking } from '../../lib/booking';
+import { hasTransferAccess } from '../../lib/transfer-access';
 import { termsPath } from '../../lib/terms';
 Astro.response.headers.set('Cache-Control','private, no-store');
 Astro.response.headers.set('Referrer-Policy','strict-origin');
@@ -25,18 +26,16 @@ const transfer=booking?.payment_method==='transfer';
 const demo=booking?.transfer_details?.demo===true;
 const notified=!!booking?.transfer_notified_at;
 const active=booking?.status==='held' && Date.parse(booking.hold_until)>Date.now();
-const showTransfer=active && transfer && !notified && booking?.transfer_details;
+const awaitingTransfer=active && transfer && !notified && booking?.transfer_details;
+const showTransfer=awaitingTransfer && booking && await hasTransferAccess(Astro.cookies,booking.id) ? awaitingTransfer : null;
 const title=confirmed ? 'Hora confirmada' : !booking ? 'Reserva no disponible' :
   active && transfer && notified ? 'Transferencia por verificar' : active && transfer ? 'Pagar por transferencia' :
   active ? 'Confirmación pendiente' : booking.status==='review' ? 'Pago en revisión' : 'Reserva sin confirmar';
 const alert={referencia:'Ingresa el número de operación que aparece en el comprobante.',plazo:'El plazo para avisar la transferencia ya venció.',aviso:'No pudimos registrar el aviso. Vuelve a intentarlo.'};
 const error=Astro.url.searchParams.get('error') || '';
 const formatTime=(value:string)=>`${bookingDate.format(new Date(value))} a las ${bookingHour.format(new Date(value))}`;
-const bankData = showTransfer ? [
-  ['Nombre',showTransfer.holder], ['RUT',showTransfer.rut.replaceAll('.','')], ['Banco',showTransfer.bank],
-  ['Tipo de cuenta',showTransfer.accountType], ['Número de cuenta',showTransfer.accountNumber.replace(/[ -]/g,'')], ['Correo',showTransfer.email],
-].filter(([,value])=>!!value) : [];
-const clipboardText=bankData.map(([label,value])=>`${label}: ${value}`).join('\n');
+const bankData = showTransfer ? transferFields(showTransfer) : [];
+const clipboardText=bankData.map(({label,value})=>label === 'RUT' ? 'RUT: '+value : value).join('\n');
 ---
 <Public site={site} title={title} description="" noIndex measure={false}>
   <section class="wrap section reading">
@@ -47,7 +46,7 @@ const clipboardText=bankData.map(([label,value])=>`${label}: ${value}`).join('\n
     {showTransfer && booking && <div class="location-panel booking-transfer">
       <p>{demo ? 'Monto simulado: ' : 'Transfiere '}<strong>{pesos.format(booking.amount)} CLP</strong>. {demo?'Puedes practicar el aviso':'Avisa el pago'} antes del {formatTime(booking.checkout_until)}.</p>
       <dl>
-        {bankData.map(([label,value])=><div><dt>{label}</dt><dd>{value}</dd></div>)}
+        {bankData.map(({label,value})=><div><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>
       <button type="button" class="button secondary" data-copy-bank>Copiar datos bancarios</button>
       <p class="booking-copy-status" role="status" data-copy-bank-status></p>
@@ -63,6 +62,7 @@ const clipboardText=bankData.map(([label,value])=>`${label}: ${value}`).join('\n
         <button type="submit" class="button">{demo?'Simular aviso de pago':'Avisar que transferí'}</button>
       </form>
     </div>}
+    {awaitingTransfer && !showTransfer && <p class="lead">Abre este enlace en el navegador donde iniciaste la reserva para ver los datos bancarios y avisar el pago. Si ya no tienes acceso a ese navegador, contacta a MPAM.</p>}
     {!confirmed && active && transfer && notified && <p class="lead">Recibimos tu aviso. Guarda esta página para consultar el estado. El horario queda apartado hasta el {formatTime(booking!.hold_until)} mientras se revisa el abono.</p>}
     {!confirmed && active && !transfer && <p class="lead">Si ya pagaste, actualiza el estado en unos instantes para comprobar tu reserva.</p>}
     {!confirmed && !active && <p class="lead">Si ya pagaste y la hora no se confirmó, contacta a MPAM antes de pagar nuevamente.</p>}

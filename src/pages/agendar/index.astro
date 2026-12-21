@@ -64,7 +64,7 @@ const key=ready && captchaSiteKey(Astro.url);
       <p>Hora de Chile continental.</p>
       {booking.instructions && <p class="booking-instructions">{booking.instructions}</p>}
       {methods.mercadopago && <p class="booking-instructions">Mercado Pago mantiene tu horario por {bookingHoldMinutes} minutos para completar el pago.</p>}
-      {methods.transfer && <p class="booking-instructions">Si eliges transferencia, tendrás que avisar el pago. La cita se confirma después de revisar el abono.</p>}
+      {methods.transfer && <p class="booking-instructions">Los datos bancarios se muestran al iniciar una reserva por transferencia. Después de pagar, avisa el abono desde el mismo navegador para que MPAM pueda confirmarlo.</p>}
       {site.terms.enabled && !canBook && <p><a href={termsPath}>{site.terms.bookingLabel}</a></p>}
     </aside>
     <div class="location-panel booking-panel">

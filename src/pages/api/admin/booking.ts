@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { z } from 'zod';
 import { editor,json,sameOrigin } from '../../../lib/auth';
 import { checkoutConfigured, transferConfigured } from '../../../lib/booking';
+import { transferAccessConfigured } from '../../../lib/transfer-access';
 import { loadContent,siteDatabase } from '../../../lib/content';
 
 const slotInput=z.object({
@@ -30,7 +31,7 @@ export const GET:APIRoute=async ctx=>{
     if (slots.error||bookings.error) throw new Error();
     const {booking}=content.site;
     return json({slots:slots.data,bookings:bookings.data.slice(0,25),hasNext:bookings.data.length>25,
-      paymentReady:checkoutConfigured(ctx.url),transferReady:transferConfigured(booking.transfer,booking.demo),demo:booking.demo,
+      paymentReady:checkoutConfigured(ctx.url),transferReady:transferAccessConfigured() && (booking.demo || transferConfigured(booking.transfer)),demo:booking.demo,
       mercadoPagoEnabled:booking.mercadoPagoEnabled,transferEnabled:booking.transfer.enabled,
       published:booking.enabled,priced:!!booking.price,duration:Number(booking.duration)});
   } catch {

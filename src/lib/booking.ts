@@ -3,8 +3,9 @@ import { z } from 'zod';
 import { captchaSiteKey } from './captcha';
 import { officialOrigin, setting } from './config';
 import { databaseEnabled, siteDatabase } from './content';
-import { bookingZone } from './booking-options';
+import { bookingZone, demoTransferDetails } from './booking-options';
 import { bookingPhoneError, normalizeChileanPhone, validBookingEmail } from './booking-contact';
+import { transferAccessConfigured } from './transfer-access';
 import type { Site } from './model';
 
 export const bookingCaptchaAction = 'RESERVAR_CONSULTA';
@@ -34,16 +35,17 @@ const notificationSecret = () => setting('MPAM_MERCADOPAGO_WEBHOOK_SECRET');
 const testMode = () => setting('MPAM_MERCADOPAGO_MODE') === 'test';
 export const paymentsConfigured = () => !!(databaseEnabled() && accessToken() && notificationSecret());
 export const checkoutConfigured = (url:URL) => url.origin === officialOrigin() && paymentsConfigured() && !testMode() && !!captchaSiteKey(url);
-export function transferConfigured(config:Site['booking']['transfer'], demo=false) {
+export function transferConfigured(config:Site['booking']['transfer']) {
   const validFields = !!(config.holder && /^[\d.]{6,10}-[0-9kK]$/.test(config.rut) && config.bank && config.accountType && /\d/.test(config.accountNumber));
-  return validFields && (demo || (/[1-9]/.test(config.rut.split('-')[0]) && /[1-9]/.test(config.accountNumber) && !/demostraci[oó]n|prueba|ficticio/i.test(config.bank)));
+  return validFields && /[1-9]/.test(config.rut.split('-')[0]) && /[1-9]/.test(config.accountNumber) && !/demostraci[oó]n|prueba|ficticio/i.test(config.bank);
 }
 export const availabilityEnabled = (url:URL) => url.origin === officialOrigin() && databaseEnabled();
 export function publicPaymentMethods(url:URL, config:Site['booking']) {
   const active = config.enabled && !!config.price;
   return {
     mercadopago: active && !config.demo && config.mercadoPagoEnabled && checkoutConfigured(url),
-    transfer: active && config.transfer.enabled && transferConfigured(config.transfer,config.demo) && availabilityEnabled(url) && !!captchaSiteKey(url),
+    transfer: active && config.transfer.enabled && transferAccessConfigured() &&
+      (config.demo || transferConfigured(config.transfer)) && availabilityEnabled(url) && !!captchaSiteKey(url),
   };
 }
 
@@ -101,13 +103,24 @@ export async function createCheckout(input:BookingInput, config:Site['booking'])
 
 export async function createTransfer(input:BookingInput, config:Site['booking']) {
   const {holder,rut,bank,accountType,accountNumber,email,instructions,windowMinutes,reviewHours,minimumHours}=config.transfer;
-  const details:TransferDetails={holder,rut,bank,accountType,accountNumber,email,instructions,demo:config.demo};
+  const details:TransferDetails=config.demo
+    ? {...demoTransferDetails,demo:true}
+    : {holder,rut,bank,accountType,accountNumber,email,instructions,demo:false};
   const {data,error}=await siteDatabase().rpc('mpam_hold_booking_with_contact',{
     ...holdContact(input,config),
     p_window:Number(windowMinutes),p_review:Number(reviewHours),p_lead:Number(minimumHours),p_details:details,
   });
   if (error) throw error;
-  return (data as {id:string}[])?.[0]?.id ?? null;
+  return (data as Pick<Booking,'id'|'checkout_until'>[])?.[0] ?? null;
+}
+
+export function transferFields({holder,accountType,rut,bank,accountNumber,email}:TransferDetails) {
+  const [digits,check] = rut.replaceAll('.','').split('-');
+  const formattedRut = check ? digits.replace(/\B(?=(\d{3})+(?!\d))/g,'.')+'-'+check.toUpperCase() : rut;
+  return [
+    {label:'Nombre',value:holder}, {label:'Tipo de cuenta',value:accountType}, {label:'RUT',value:formattedRut},
+    {label:'Banco',value:bank}, {label:'Número de cuenta',value:accountNumber.replace(/\D/g,'')}, {label:'Correo',value:email},
+  ].filter(({value})=>value).map(field=>({...field,value:field.value.replace(/\s+/g,' ')}));
 }
 
 export async function getBooking(id:string) {

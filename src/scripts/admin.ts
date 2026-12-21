@@ -13,6 +13,7 @@ const form = document.querySelector<HTMLFormElement>('#editor');
 const labels: Record<string,string> = {
   theme: 'Diseño publicado', showDesignPicker: 'Mostrar «Cambiar diseño» en todo el sitio',
   heroMonogram: 'Recortar la foto de portada con el monograma',
+  heroMonogramColor: 'Color del monograma de portada (HEX)',
   appearance: 'Tipografía, botones y accesos', font: 'Tipografía de todo el sitio', buttons: 'Forma de los botones',
   floatingWhatsapp: 'Activar WhatsApp flotante', floatingLabel: 'Texto accesible del WhatsApp flotante',
   socials: 'Visibilidad de los iconos', 'socials.header': 'Menú superior', 'socials.footer': 'Pie de página',
@@ -303,7 +304,7 @@ async function init(form: HTMLFormElement) {
         control.type = key === 'date' ? 'date' : ['email','contactEmail'].includes(key) ? 'email' : key === 'phone' ? 'tel' : 'text';
         control.value = value;
         control.readOnly = key === 'href';
-        if (path[0] === 'colors') control.placeholder = '#000000 · vacío usa el color del tema';
+        if (path[0] === 'colors' || key === 'heroMonogramColor') control.placeholder = '#000000 · vacío usa el color del tema';
         if (key === 'whatsapp') { control.inputMode = 'numeric'; control.placeholder = '56912345678'; }
         if (key === 'linkedin' || key === 'nexo') { control.type = 'url'; control.placeholder = 'https://'; }
         group.append(labelNode,control);

@@ -19,3 +19,9 @@ export const transferDefaults = {
   enabled: false, holder: '', rut: '', bank: '', accountType: '', accountNumber: '', email: '',
   windowMinutes: '60', reviewHours: '24', minimumHours: '24', instructions: '',
 };
+
+export const demoTransferDetails = {
+  holder: 'Titular de demostración', rut: '0.000.000-0', bank: 'Banco de demostración',
+  accountType: 'Cuenta Vista', accountNumber: '000000000000', email: 'agenda@example.com',
+  instructions: 'Simula el aviso con un folio de ejemplo. No hagas una transferencia.',
+};

@@ -1,7 +1,7 @@
 export const nexoProfile = 'https://www.nexoabogados.cl/abogado/maria-paz-aliaga-moscoso-6002';
 export const homePortrait = {
-  portrait: '/images/maria-paz-aliaga.webp',
-  portraitAlt: 'María Paz Aliaga Moscoso',
+  portrait: '/images/maria-paz-inicio.webp',
+  portraitAlt: 'María Paz Aliaga Moscoso frente a buganvilias',
 };
 export const feedbackDefaults = {
   enabled: true,

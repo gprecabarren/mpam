@@ -115,7 +115,6 @@ const message = code === 'autorizacion' ? 'La cuenta indicada no tiene acceso a 
         <div class="access-art" aria-hidden="true"><div><img src="/images/monograma.svg" alt="" width="128" height="128" /></div></div>
         <section class="access-card" aria-labelledby="access-title">
           <h1 id="access-title">Panel de administrador</h1>
-          <p>Accede para administrar el contenido, el diseño y las opiniones de MPAM.</p>
           {message && <p class="access-error" role="alert">{message}</p>}
           {enabled && <a class="vercel-login primary" href="/api/auth/vercel/login/">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 23 22H1Z" /></svg>

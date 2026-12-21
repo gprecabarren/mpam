@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { json, sameOrigin } from '../../../lib/auth';
 import { bookingPath } from '../../../lib/booking-options';
 import { siteDatabase } from '../../../lib/content';
+import { hasTransferAccess } from '../../../lib/transfer-access';
 
 const notice = z.object({ref:z.uuid(),reference:z.string().trim().min(3).max(80)});
 
@@ -15,6 +16,7 @@ export const POST:APIRoute = async ctx => {
   const ref=z.uuid().safeParse(body.get('ref'));
   if (!ref.success) return ctx.redirect(bookingPath,303);
   const statusPath=bookingPath+'reserva/?ref='+ref.data;
+  if (!await hasTransferAccess(ctx.cookies,ref.data)) return ctx.redirect(statusPath,303);
   const details=notice.safeParse(Object.fromEntries(body));
   if (!details.success) return ctx.redirect(statusPath+'&error=referencia',303);
   try {
