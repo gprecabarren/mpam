@@ -7,6 +7,7 @@ import BookingReservations from '../../components/BookingReservations.astro';
 import AdminAppHead from '../../components/AdminAppHead.astro';
 import AdminAppInstall from '../../components/AdminAppInstall.astro';
 import AdminPushSettings from '../../components/AdminPushSettings.astro';
+import BookingEmailTest from '../../components/BookingEmailTest.astro';
 import '../../styles/admin.css';
 import '../../styles/admin-workspace.css';
 import '../../styles/site-arrows.css';
@@ -114,6 +115,7 @@ const message = code === 'autorizacion' ? 'La cuenta indicada no tiene acceso a 
             <form id="editor" hidden>
               <div id="editor-fields" aria-label="Campos editables"></div>
             </form>
+            <BookingEmailTest />
           </main>
         </div>
       </div>

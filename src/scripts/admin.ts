@@ -13,7 +13,7 @@ const form = document.querySelector<HTMLFormElement>('#editor');
 
 const labels: Record<string,string> = {
   theme: 'Diseño publicado', showDesignPicker: 'Mostrar «Cambiar diseño» en todo el sitio',
-  heroMonogram: 'Mostrar el monograma original en portada',
+  heroMonogram: 'Mostrar el monograma original junto a la foto de portada',
   portraitFrameColor: 'Color del marco del retrato (HEX)',
   appearance: 'Tipografía, botones y accesos', font: 'Tipografía de todo el sitio', buttons: 'Forma de los botones',
   floatingWhatsapp: 'Activar WhatsApp flotante', floatingLabel: 'Texto accesible del WhatsApp flotante',
@@ -50,6 +50,9 @@ const labels: Record<string,string> = {
   map: 'Tarjeta de la ciudad', 'map.enabled': 'Mostrar enlace a Google Maps', 'map.title': 'Ciudad o título de la tarjeta', openLabel: 'Texto del botón de Google Maps',
   googleUrl: 'Enlace para abrir Google Maps', showMapPreview: 'Mostrar vista compacta del mapa',
   booking: 'Agenda', 'booking.enabled': 'Activar las reservas públicas', offer: 'Nombre de la consulta',
+  bookingAlerts: 'Canales de aviso', bookingEmail: 'Correo electrónico', 'bookingEmail.enabled': 'Activar avisos por correo',
+  recipient: 'Correo que recibe los avisos', senderName: 'Nombre que aparece como remitente', onBooking: 'Enviar cuando se crea una reserva',
+  onTransfer: 'Enviar cuando avisan una transferencia', onPayment: 'Enviar cuando se confirma un pago', mobileEnabled: 'Enviar avisos a la app móvil',
   bookingAccess: 'Accesos a la agenda', 'bookingAccess.home': 'Acceso en Inicio', homePosition: 'Ubicación del botón entre los accesos de Inicio',
   'bookingAccess.location': 'Acceso en Ubicación', 'bookingAccess.about': 'Acceso al final de Sobre mí',
   'bookingAccess.services': 'Acceso al final de Servicios', 'bookingAccess.footer': 'Acceso en el pie de página',
@@ -132,6 +135,7 @@ async function init(form: HTMLFormElement) {
   const bookingHelp = document.querySelector<HTMLElement>('[data-booking-help]')!;
   const bookingList = document.querySelector<HTMLElement>('[data-reservation-list]')!;
   const installGuide = document.querySelector<HTMLElement>('[data-admin-install]')!;
+  const bookingEmailTest = document.querySelector<HTMLElement>('[data-booking-email-test]')!;
   const pushSettings = document.querySelector<HTMLElement>('[data-admin-push]')!;
   const menu = document.querySelector<HTMLButtonElement>('[data-workspace-menu]')!;
   const search = document.querySelector<HTMLInputElement>('#editor-search')!;
@@ -313,7 +317,7 @@ async function init(form: HTMLFormElement) {
         labelNode.prepend(control);
         group.append(labelNode);
       } else {
-        control.type = key === 'date' ? 'date' : ['email','contactEmail'].includes(key) ? 'email' : key === 'phone' ? 'tel' : 'text';
+        control.type = key === 'date' ? 'date' : ['email','contactEmail','recipient'].includes(key) ? 'email' : key === 'phone' ? 'tel' : 'text';
         control.value = value;
         control.readOnly = key === 'href';
         if (path[0] === 'colors') control.placeholder = '#000000 · vacío usa el color del tema';
@@ -581,6 +585,7 @@ async function init(form: HTMLFormElement) {
     bookingList.hidden = active.id !== 'reservas-pagos';
     installGuide.hidden = active.id !== 'instalar-app';
     pushSettings.hidden = active.id !== 'notificaciones';
+    bookingEmailTest.hidden = active.id !== 'avisos-agenda';
     form.hidden = !active.keys.length;
     for (const link of sectionMenu.querySelectorAll<HTMLAnchorElement>('[data-section-link]')) {
       if (link.dataset.sectionLink === active.id) link.setAttribute('aria-current','page');

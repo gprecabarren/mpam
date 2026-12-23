@@ -1,0 +1,45 @@
+---
+import { alertSender } from '../lib/booking-alert-email';
+const sender=alertSender();
+---
+<section class="booking-email-test" data-booking-email-test aria-labelledby="booking-email-test-title" hidden>
+  <div>
+    <h2 id="booking-email-test-title">Probar el correo de avisos</h2>
+    <p>Guarda los cambios antes de enviar una prueba. Cuando tengas tu correo corporativo, cambia «Correo que recibe los avisos» en esta sección.</p>
+    {sender ? <p>Dirección de envío <strong>{sender}</strong></p> : <p>El servicio de envío está pendiente de conexión.</p>}
+  </div>
+  <button type="button" class="primary" data-send-booking-email disabled={!sender}>Enviar correo de prueba</button>
+  <p class="booking-email-status" role="status" data-booking-email-status></p>
+</section>
+
+<style>
+  .booking-email-test { display:grid; gap:.75rem; align-items:start; margin-top:1rem; padding:clamp(.9rem,3vw,1.45rem); background:#fffdf7; border:1px solid #dbcbb6; border-radius:10px; }
+  .booking-email-test[hidden],.booking-email-status:empty { display:none; }
+  .booking-email-test h2 { font-size:1.15rem; margin:0 0 .3rem; }
+  .booking-email-test p { margin:.25rem 0 0; overflow-wrap:anywhere; }
+  .booking-email-test button { min-height:44px; justify-self:start; }
+  .booking-email-status { color:#38563d; }
+  .booking-email-status[data-error=true] { color:#872e3c; }
+  @media (max-width:450px) { .booking-email-test button { justify-self:stretch; } }
+</style>
+
+<script>
+  const button=document.querySelector<HTMLButtonElement>('[data-send-booking-email]');
+  const status=document.querySelector<HTMLElement>('[data-booking-email-status]');
+  if (button && status) {
+    button.addEventListener('click',async()=>{
+      button.disabled=true;
+      status.dataset.error='false';
+      status.textContent='Enviando correo de prueba…';
+      try {
+        const response=await fetch('/api/admin/booking-email-test/',{method:'POST'});
+        const result=await response.json();
+        if (!response.ok) throw new Error(result.error);
+        status.textContent='Correo de prueba enviado a '+result.recipient+'.';
+      } catch (error) {
+        status.dataset.error='true';
+        status.textContent=error instanceof Error && error.message ? error.message : 'No se pudo enviar el correo.';
+      } finally { button.disabled=false; }
+    });
+  }
+</script>

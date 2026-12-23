@@ -5,18 +5,13 @@ import { z } from 'zod';
 import { editorEmails } from './auth';
 import { reservationPath } from './admin-booking-view';
 import { officialOrigin } from './config';
-import { siteDatabase } from './content';
+import { loadContent, siteDatabase } from './content';
+import { bookingAlertCopy, type BookingAlertKind } from './booking-alert-options';
+import { sendBookingAlert } from './booking-alert-email';
 
 export const pushCookie = '__Host-mpam-push-device';
 export const pushCookieOptions = {httpOnly:true,secure:true,sameSite:'lax',path:'/'} as const;
 export const pushSettings = '/admin/#notificaciones';
-type Kind = 'booking'|'transfer'|'paid';
-
-const messages: Record<Kind,{title:string;body:string}> = {
-  booking:{title:'Nueva reserva', body:'Se apartó una hora. Revisa el detalle en la agenda.'},
-  transfer:{title:'Transferencia avisada', body:'Hay un aviso de pago pendiente de verificación.'},
-  paid:{title:'Hora confirmada', body:'Se confirmó el pago de una reserva.'},
-};
 
 const pushProvider = (value:string) => {
   const url = URL.parse(value);
@@ -61,8 +56,8 @@ export async function removePushDevice(cookies: AstroCookies, owner: string) {
   cookies.delete(pushCookie,pushCookieOptions);
 }
 
-export function pushNotice(kind:Kind, id:string) {
-  return {...messages[kind],destination:reservationPath(id),tag:'mpam-'+kind+'-'+id};
+export function pushNotice(kind:BookingAlertKind, id:string) {
+  return {...bookingAlertCopy[kind],destination:reservationPath(id),tag:'mpam-'+kind+'-'+id};
 }
 
 export async function sendPush(identity:Identity, device:PushDevice, notice:{title:string;body:string;destination:string;tag:string}) {
@@ -83,21 +78,35 @@ export async function sendPush(identity:Identity, device:PushDevice, notice:{tit
   }
 }
 
-async function publish(id: string, kind:Kind) {
-  const db = siteDatabase();
-  const {data,error} = await db.from('mpam_booking_notices').upsert({booking_id:id,kind},{
-    onConflict:'booking_id,kind',ignoreDuplicates:true,
-  }).select('booking_id').maybeSingle();
-  if (error) throw error;
-  if (!data || !editorEmails().length) return;
+async function deliverPush(db: ReturnType<typeof siteDatabase>,id:string,kind:BookingAlertKind) {
+  const recipients=editorEmails();
+  if (!recipients.length) return;
   const [identity,devices] = await Promise.all([
     pushIdentity(),
-    db.from('mpam_push_devices').select('endpoint,device_id,p256dh,auth_secret').in('editor_email',editorEmails()).limit(32),
+    db.from('mpam_push_devices').select('endpoint,device_id,p256dh,auth_secret').in('editor_email',recipients).limit(32),
   ]);
   if (!identity || devices.error) return;
   await Promise.allSettled(devices.data.map(device=>sendPush(identity,device,pushNotice(kind,id))));
 }
 
-export function notifyReservation(id:string, kind:Kind, demo=false) {
+async function publish(id:string,kind:BookingAlertKind) {
+  const db=siteDatabase();
+  const {data,error}=await db.from('mpam_booking_notices').upsert({booking_id:id,kind},{
+    onConflict:'booking_id,kind',ignoreDuplicates:true,
+  }).select('booking_id').maybeSingle();
+  if (error) throw error;
+  if (!data) return;
+  const {site}=await loadContent(new URL(officialOrigin()),true);
+  const {bookingEmail,mobileEnabled}=site.bookingAlerts;
+  const outcomes=await Promise.allSettled([
+    sendBookingAlert(bookingEmail,id,kind),
+    mobileEnabled ? deliverPush(db,id,kind) : undefined,
+  ]);
+  if (outcomes.some(result=>result.status==='rejected')) {
+    console.error('MPAM: uno de los canales de aviso no pudo enviar la notificación.');
+  }
+}
+
+export function notifyReservation(id:string, kind:BookingAlertKind, demo=false) {
   if (!demo) waitUntil(publish(id,kind).catch(()=>console.error('MPAM: no se pudo procesar un aviso de agenda.')));
 }
