@@ -1,0 +1,48 @@
+.reservation-tools { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem .85rem; }
+.reservation-tools select { min-height:44px; max-width:100%; padding:.4rem .65rem; color:inherit; background:#fffdf7; border:1px solid #bbaa93; border-radius:8px; }
+.reservation-tools label { font-size:.88rem; font-weight:700; }
+.reservation-list-status { margin-block:.85rem; font-size:.9rem; color:#6b5a49; }
+.reservation-list-status[data-error=true] { color:#8b263c; }
+.reservation-cards { display:grid; gap:1rem; list-style:none; margin:0; padding:0; grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr)); }
+.reservation-cards[hidden] { display:none; }
+.reservation-card, .reservation-detail-card {
+  min-width:0; padding:clamp(1rem,3vw,1.55rem); border:1px solid #dbcbb6;
+  border-radius:12px; background:#fffdf7; overflow-wrap:anywhere;
+}
+.reservation-card { display:flex; flex-direction:column; align-items:start; gap:.8rem; box-shadow:0 3px 14px #63482a0b; }
+.reservation-card header { display:flex; flex-wrap:wrap; align-items:start; justify-content:space-between; gap:.5rem 1rem; width:100%; }
+.reservation-card h2 { font-size:1.15rem; line-height:1.2; margin:.3rem 0 0; }
+.reservation-kicker { font-size:.75rem; font-weight:700; letter-spacing:.04em; color:#6b5948; }
+.reservation-state { display:inline-block; border-radius:999px; padding:.3rem .68rem; font-size:.77rem; font-weight:700; background:#f0e6d6; color:#614622; }
+.reservation-state[data-tone=confirmed] { color:#2d5336; background:#e4efe0; }
+.reservation-state[data-tone=review] { color:#6e4715; background:#f8ebca; }
+.reservation-state[data-tone=closed] { color:#60554d; background:#ece6df; }
+.reservation-offer { color:#655744; font-size:.9rem; }
+.reservation-card-facts,.reservation-detail-facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr)); gap:.65rem 1.15rem; width:100%; margin:0; }
+.reservation-card-facts { padding-top:.85rem; border-top:1px solid #e6dbcb; }
+.reservation-card-facts dt,.reservation-detail-facts dt { color:#665647; font-size:.8rem; }
+.reservation-card-facts dd,.reservation-detail-facts dd { margin:.15rem 0 0; font-size:.94rem; font-weight:700; }
+.reservation-card-proof { color:#4e5949; font-size:.85rem; }
+.reservation-actions,.reservation-pagination { display:flex; align-items:center; flex-wrap:wrap; gap:.55rem .75rem; }
+.reservation-card .reservation-actions { margin-top:auto; padding-top:.4rem; }
+.reservation-pagination { margin-top:.9rem; }
+.reservation-actions :is(a,button),.reservation-tools button,.reservation-pagination button { min-height:44px; }
+.reservation-actions a { display:inline-flex; align-items:center; gap:.45rem; padding:.5rem .75rem; border-radius:7px; text-decoration:none; }
+.reservation-contact { border:1px solid #baad97; background:#fffdf7; }
+.reservation-contact .social-icon { width:1.1rem; height:1.1rem; flex:none; }
+.reservation-detail-header { display:flex; align-items:center; gap:.8rem; padding:1rem max(1rem,calc((100% - 960px)/2)); border-bottom:1px solid #dbcbb6; background:#fffdf7; }
+.reservation-detail-header a { font-weight:700; text-decoration:none; }
+.reservation-detail { width:min(100% - 2rem,960px); margin:clamp(1rem,4vw,2.4rem) auto 4rem; display:grid; gap:1rem; }
+.reservation-detail > header { display:grid; gap:.65rem; justify-items:start; }
+.reservation-detail > header h1 { margin:0; overflow-wrap:anywhere; }
+.reservation-detail-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr)); gap:1rem; align-items:start; }
+.reservation-detail-card { display:grid; gap:.85rem; }
+.reservation-detail-card h2 { margin:0; font-size:1.2rem; }
+.reservation-detail-card h3 { margin:0; font-size:1rem; }
+.reservation-detail-card img { display:block; width:auto; max-width:100%; max-height:30rem; object-fit:contain; border-radius:6px; border:1px solid #e3d5c2; }
+.reservation-review { display:grid; gap:.8rem; }
+.reservation-review label { display:flex; gap:.55rem; align-items:start; font-weight:700; }
+@media (max-width:450px) {
+  .reservation-tools label { width:100%; }
+  .reservation-card-facts { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}

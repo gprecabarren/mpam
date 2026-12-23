@@ -1,0 +1,42 @@
+---
+import SocialIcon from './SocialIcon.astro';
+import '../styles/admin-reservations.css';
+---
+<section class="reservation-list" data-reservation-list aria-labelledby="workspace-title" hidden>
+  <div class="reservation-tools">
+    <label for="reservation-filter">Estado o medio de pago</label>
+    <select id="reservation-filter" data-reservation-filter>
+      <option value="all">Todas las reservas</option>
+      <option value="transfers">Transferencias por revisar</option>
+      <option value="paid">Horas confirmadas</option>
+    </select>
+    <button type="button" data-reservation-refresh>Actualizar</button>
+  </div>
+  <p class="reservation-list-status" role="status" data-reservation-status></p>
+  <ol class="reservation-cards" data-reservation-cards></ol>
+  <div class="reservation-pagination">
+    <button type="button" data-reservation-prev hidden>Página anterior</button>
+    <button type="button" data-reservation-next hidden>Página siguiente</button>
+  </div>
+  <template data-reservation-template>
+    <li class="reservation-card">
+      <header>
+        <div><p class="reservation-kicker" data-row-code></p><h2 data-row-name></h2></div>
+        <span class="reservation-state" data-row-state></span>
+      </header>
+      <p class="reservation-offer" data-row-offer></p>
+      <dl class="reservation-card-facts">
+        <div><dt>Fecha y hora</dt><dd data-row-date></dd></div>
+        <div><dt>Monto</dt><dd data-row-price></dd></div>
+        <div><dt>Medio de pago</dt><dd data-row-method></dd></div>
+      </dl>
+      <p class="reservation-card-proof" data-row-proof hidden>Comprobante adjunto</p>
+      <div class="reservation-actions">
+        <a class="primary" data-row-link>Ver reserva <span class="site-arrow" aria-hidden="true"></span></a>
+        <a class="reservation-contact" data-row-whatsapp target="_blank" rel="noopener noreferrer" hidden><SocialIcon network="whatsapp" /> WhatsApp</a>
+      </div>
+    </li>
+  </template>
+</section>
+
+<script src="../scripts/admin-booking-list.ts"></script>

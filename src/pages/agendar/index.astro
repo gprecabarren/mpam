@@ -64,23 +64,26 @@ const key=ready && captchaSiteKey(Astro.url);
       <p>Hora de Chile continental.</p>
       {booking.instructions && <p class="booking-instructions">{booking.instructions}</p>}
       {methods.mercadopago && <p class="booking-instructions">Mercado Pago mantiene tu horario por {bookingHoldMinutes} minutos para completar el pago.</p>}
-      {methods.transfer && <p class="booking-instructions">Los datos bancarios se muestran al iniciar una reserva por transferencia. Después de pagar, avisa el abono desde el mismo navegador para que MPAM pueda confirmarlo.</p>}
+      {methods.transfer && <p class="booking-instructions">Los datos bancarios se muestran al iniciar una reserva por transferencia. Después de pagar, avisa el abono por WhatsApp desde la reserva. Puedes adjuntar el comprobante para facilitar la revisión.</p>}
       {site.terms.enabled && !canBook && <p><a href={termsPath}>{site.terms.bookingLabel}</a></p>}
     </aside>
-    <div class="location-panel booking-panel">
+    <div class="location-panel booking-panel" id="calendario-agenda" data-public-booking>
       <h2>Horarios disponibles</h2>
-      {message && <p class="booking-error" role="alert">{message}</p>}
+      <p class="booking-error" role="alert" data-booking-calendar-status hidden></p>
+      <div data-booking-error>{message && <p class="booking-error" role="alert">{message}</p>}</div>
       {!showAvailability || unavailable ? <p>La reserva en línea no está disponible en este momento. Puedes <a href="/ubicacion/">contactar a María Paz Aliaga</a> para consultar por una hora.</p>
        :
         <>
           <PublicBookingCalendar month={month} day={day} available={new Set(days.keys())} firstMonth={firstMonth} lastMonth={lastMonth} />
-          {day && <h3 class="calendar-selection">{calendarDayLabel(day)}</h3>}
-          {!current.length && <p>Este mes no tiene horas disponibles. Puedes revisar el mes siguiente.</p>}
-          {!!current.length && !canBook && <><div class="booking-hours">{current.map(slot=><span>{bookingHour.format(new Date(slot.starts_at))}–{bookingHour.format(new Date(slot.ends_at))}</span>)}</div>
-            <p>Para consultar por estas horas, <a href="/ubicacion/">contacta a María Paz Aliaga</a>.</p></>}
-          {canBook && <form class="booking-form" method="post" action="/api/booking/checkout/">
+          <div data-booking-date aria-live="polite">
+            {day && <h3 class="calendar-selection">{calendarDayLabel(day)}</h3>}
+            {!current.length && <p>Este mes no tiene horas disponibles. Puedes revisar el mes siguiente.</p>}
+            {!!current.length && !canBook && <><div class="booking-hours">{current.map(slot=><span>{bookingHour.format(new Date(slot.starts_at))}–{bookingHour.format(new Date(slot.ends_at))}</span>)}</div>
+              <p>Para consultar por estas horas, <a href="/ubicacion/">contacta a María Paz Aliaga</a>.</p></>}
+          </div>
+          {ready && <form class="booking-form" method="post" action="/api/booking/checkout/" hidden={!canBook}>
             <input type="hidden" name="day" value={day} />
-            <fieldset><legend>Elige un horario</legend><div class="booking-hours">
+            <fieldset data-booking-hours><legend>Elige un horario</legend><div class="booking-hours">
               {offered.map(slot=><label><input type="radio" name="slot" value={slot.id} required data-transfer-allowed={Date.parse(slot.starts_at)>=transferThreshold ? 'yes' : 'no'} /><span>{bookingHour.format(new Date(slot.starts_at))}–{bookingHour.format(new Date(slot.ends_at))}</span></label>)}
             </div></fieldset>
             <div class="feedback-field"><label for="booking-name">Nombre</label><input id="booking-name" name="name" autocomplete="name" minlength="2" maxlength="100" required /></div>
@@ -93,7 +96,7 @@ const key=ready && captchaSiteKey(Astro.url);
               <input id="booking-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="24" placeholder="+56 9 1234 5678" aria-describedby="booking-phone-error" required />
               <p id="booking-phone-error" class="booking-field-error" aria-live="polite"></p>
             </div>
-            <fieldset><legend>Medio de pago</legend><div class="booking-hours booking-methods">
+            <fieldset data-booking-methods><legend>Medio de pago</legend><div class="booking-hours booking-methods">
               {transferForDay && <label><input type="radio" name="method" value="transfer" checked={!methods.mercadopago} required /> Transferencia bancaria</label>}
               {methods.mercadopago && <label><input type="radio" name="method" value="mercadopago" checked={!transferForDay} required /> Mercado Pago</label>}
             </div>
@@ -106,21 +109,24 @@ const key=ready && captchaSiteKey(Astro.url);
         </>}
     </div>
   </section>
-  {key && canBook && <script is:inline async defer src="https://www.google.com/recaptcha/enterprise.js?hl=es"></script>}
+  {key && showAvailability && !unavailable && <script is:inline async defer src="https://www.google.com/recaptcha/enterprise.js?hl=es"></script>}
 </Public>
 
 <script>
+  import '../../scripts/public-booking-calendar';
   import { bookingEmailError, bookingPhoneError, displayChileanPhone, normalizeChileanPhone, validBookingEmail } from '../../lib/booking-contact';
 
   const form=document.querySelector<HTMLFormElement>('form[action="/api/booking/checkout/"]');
-  const transfer=form?.querySelector<HTMLInputElement>('input[value="transfer"]');
-  const mercadoPago=form?.querySelector<HTMLInputElement>('input[value="mercadopago"]');
-  if (form && transfer && mercadoPago) {
+  if (form) {
     const sync=()=>{
+      const transfer=form.querySelector<HTMLInputElement>('input[value="transfer"]');
+      const mercadoPago=form.querySelector<HTMLInputElement>('input[value="mercadopago"]');
+      if (!transfer || !mercadoPago) return;
       transfer.disabled=form.querySelector<HTMLInputElement>('input[name="slot"]:checked')?.dataset.transferAllowed==='no';
       if (transfer.disabled && transfer.checked) mercadoPago.checked=true;
     };
     form.addEventListener('change',sync);
+    form.addEventListener('agenda:fecha',sync);
     sync();
   }
   if (form) {

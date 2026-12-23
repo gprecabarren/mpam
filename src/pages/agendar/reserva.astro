@@ -5,6 +5,8 @@ import { databaseEnabled, loadContent } from '../../lib/content';
 import { bookingDate, bookingHour, getBooking, paymentsConfigured, pesos, reconcilePayment, transferFields, type Booking } from '../../lib/booking';
 import { hasTransferAccess } from '../../lib/transfer-access';
 import { termsPath } from '../../lib/terms';
+import { receiptAccept } from '../../lib/booking-receipt';
+import SocialIcon from '../../components/SocialIcon.astro';
 Astro.response.headers.set('Cache-Control','private, no-store');
 Astro.response.headers.set('Referrer-Policy','strict-origin');
 Astro.response.headers.set('X-Robots-Tag','noindex, nofollow');
@@ -27,12 +29,21 @@ const demo=booking?.transfer_details?.demo===true;
 const notified=!!booking?.transfer_notified_at;
 const active=booking?.status==='held' && Date.parse(booking.hold_until)>Date.now();
 const awaitingTransfer=active && transfer && !notified && booking?.transfer_details;
-const showTransfer=awaitingTransfer && booking && await hasTransferAccess(Astro.cookies,booking.id) ? awaitingTransfer : null;
+const canManage=active && transfer && booking && await hasTransferAccess(Astro.cookies,booking.id);
+const showTransfer=canManage ? awaitingTransfer : null;
+const opensWhatsApp=!!site.location.whatsapp && !demo;
 const title=confirmed ? 'Hora confirmada' : !booking ? 'Reserva no disponible' :
   active && transfer && notified ? 'Transferencia por verificar' : active && transfer ? 'Pagar por transferencia' :
   active ? 'Confirmación pendiente' : booking.status==='review' ? 'Pago en revisión' : 'Reserva sin confirmar';
-const alert={referencia:'Ingresa el número de operación que aparece en el comprobante.',plazo:'El plazo para avisar la transferencia ya venció.',aviso:'No pudimos registrar el aviso. Vuelve a intentarlo.'};
+const alerts:Record<string,string> = {
+  plazo:'El plazo para hacer cambios a la reserva terminó. Si ya transferiste, contacta a MPAM.',
+  aviso:'No pudimos registrar el aviso. Vuelve a intentarlo.',
+  archivo:'No pudimos guardar el comprobante. Reintenta en un momento.',
+  'archivo-tipo':'Selecciona una fotografía, una captura o un PDF.',
+  'archivo-tamano':'El comprobante debe pesar hasta 4 MB.',
+};
 const error=Astro.url.searchParams.get('error') || '';
+const problem=Object.hasOwn(alerts,error) ? alerts[error] : '';
 const formatTime=(value:string)=>`${bookingDate.format(new Date(value))} a las ${bookingHour.format(new Date(value))}`;
 const bankData = showTransfer ? transferFields(showTransfer) : [];
 const clipboardText=bankData.map(({label,value})=>label === 'RUT' ? 'RUT: '+value : value).join('\n');
@@ -40,9 +51,9 @@ const clipboardText=bankData.map(({label,value})=>label === 'RUT' ? 'RUT: '+valu
 <Public site={site} title={title} description="" noIndex measure={false}>
   <section class="wrap section reading">
     <h1>{title}</h1>
-    {demo && <p class="booking-demo"><strong>Reserva de demostración.</strong> Usa un folio inventado. Estos datos no corresponden a una cuenta receptora y no debes transferir dinero.</p>}
+    {demo && <p class="booking-demo"><strong>Reserva de demostración.</strong> Puedes probar el aviso sin transferir dinero.</p>}
     {booking && <p class="lead">{booking.offer} · {formatTime(booking.starts_at)}, hora de Chile continental.</p>}
-    {Object.hasOwn(alert,error) && <p class="booking-error" role="alert">{alert[error as keyof typeof alert]}</p>}
+    {problem && !error.startsWith('archivo') && <p class="booking-error" role="alert">{problem}</p>}
     {showTransfer && booking && <div class="location-panel booking-transfer">
       <p>{demo ? 'Monto simulado: ' : 'Transfiere '}<strong>{pesos.format(booking.amount)} CLP</strong>. {demo?'Puedes practicar el aviso':'Avisa el pago'} antes del {formatTime(booking.checkout_until)}.</p>
       <dl>
@@ -52,20 +63,37 @@ const clipboardText=bankData.map(({label,value})=>label === 'RUT' ? 'RUT: '+valu
       <p class="booking-copy-status" role="status" data-copy-bank-status></p>
       <textarea readonly hidden rows="6" aria-label="Datos bancarios en texto" data-bank-text>{clipboardText}</textarea>
       {showTransfer.instructions && <p class="booking-instructions">{showTransfer.instructions}</p>}
-      <form class="booking-form" method="post" action="/api/booking/transfer-notice/">
-        <input type="hidden" name="ref" value={booking.id} />
-        <div class="feedback-field">
-          <label for="transfer-reference">Número de operación o folio</label>
-          <input id="transfer-reference" name="reference" required minlength="3" maxlength="80" autocomplete="off" />
-          <p>Lo encontrarás en el comprobante de tu banco.</p>
-        </div>
-        <button type="submit" class="button">{demo?'Simular aviso de pago':'Avisar que transferí'}</button>
-      </form>
     </div>}
     {awaitingTransfer && !showTransfer && <p class="lead">Abre este enlace en el navegador donde iniciaste la reserva para ver los datos bancarios y avisar el pago. Si ya no tienes acceso a ese navegador, contacta a MPAM.</p>}
     {!confirmed && active && transfer && notified && <p class="lead">Recibimos tu aviso. Guarda esta página para consultar el estado. El horario queda apartado hasta el {formatTime(booking!.hold_until)} mientras se revisa el abono.</p>}
     {!confirmed && active && !transfer && <p class="lead">Si ya pagaste, actualiza el estado en unos instantes para comprobar tu reserva.</p>}
     {!confirmed && !active && <p class="lead">Si ya pagaste y la hora no se confirmó, contacta a MPAM antes de pagar nuevamente.</p>}
+    {canManage && booking && <div class="location-panel transfer-actions">
+      <h2>{notified ? 'Seguimiento del pago' : '¿Ya hiciste la transferencia?'}</h2>
+      <p>Tu hora se confirma cuando MPAM verifica el abono.</p>
+      <form method="post" action="/api/booking/transfer-notice/" {...(opensWhatsApp ? {target:'_blank',rel:'noopener'} : {})} data-transfer-notice>
+        <input type="hidden" name="ref" value={booking.id} />
+        <button type="submit" class:list={['button',{'secondary':notified}]}>
+          {opensWhatsApp && <SocialIcon network="whatsapp" />}
+          {demo ? 'Simular aviso de pago' : opensWhatsApp ? 'Avisar por WhatsApp que hice la transferencia' : 'Avisar que hice la transferencia'}
+        </button>
+        {opensWhatsApp && <p class="booking-instructions">WhatsApp abrirá un mensaje con tu referencia, fecha y monto. Pulsa enviar en WhatsApp para entregarlo.</p>}
+      </form>
+      <div class="transfer-receipt" id="comprobante">
+        <h3>Comprobante opcional</h3>
+        {problem && error.startsWith('archivo') && <p class="booking-error" role="alert">{problem}</p>}
+        {booking.receipt_uploaded_at
+          ? <p role="status">Comprobante adjuntado. MPAM podrá verlo al revisar tu reserva.</p>
+          : <form class="booking-form" method="post" enctype="multipart/form-data" action={'/api/booking/receipt/?ref='+booking.id}>
+            <div class="feedback-field">
+              <label for="receipt">Foto, captura o PDF</label>
+              <input id="receipt" name="receipt" type="file" accept={receiptAccept} aria-describedby="receipt-hint" required />
+              <p id="receipt-hint">Hasta 4 MB. El archivo queda disponible en el panel privado de MPAM.</p>
+            </div>
+            <button type="submit" class="button secondary">Adjuntar comprobante</button>
+          </form>}
+      </div>
+    </div>}
     <div class="actions">
       {active && !showTransfer && ref.success && <a class="button" href={'/agendar/reserva/?ref='+ref.data}>Actualizar estado</a>}
       <a class="button secondary" href="/ubicacion/">Ver contacto</a>
@@ -75,6 +103,18 @@ const clipboardText=bankData.map(({label,value})=>label === 'RUT' ? 'RUT: '+valu
 </Public>
 
 <script>
+  import { receiptLimit } from '../../lib/booking-receipt';
+  const proof=document.querySelector<HTMLInputElement>('#receipt');
+  proof?.addEventListener('change',()=>proof.setCustomValidity((proof.files?.[0]?.size || 0)>receiptLimit
+    ? 'El comprobante debe pesar hasta 4 MB.' : ''));
+  const notice=document.querySelector<HTMLFormElement>('[data-transfer-notice]');
+  if (notice?.target==='_blank') {
+    notice.addEventListener('submit',()=>{
+      const refresh=()=>{ if (!document.hidden) location.reload(); };
+      window.addEventListener('focus',refresh,{once:true});
+      document.addEventListener('visibilitychange',refresh);
+    },{once:true});
+  }
   const copy=document.querySelector<HTMLButtonElement>('[data-copy-bank]');
   const text=document.querySelector<HTMLTextAreaElement>('[data-bank-text]');
   const status=document.querySelector<HTMLElement>('[data-copy-bank-status]');
@@ -92,3 +132,14 @@ const clipboardText=bankData.map(({label,value})=>label === 'RUT' ? 'RUT: '+valu
     });
   }
 </script>
+
+<style>
+  .transfer-actions { display:grid; gap:1rem; margin-top:1.4rem; }
+  .transfer-actions h2 { font-size:clamp(1.3rem,3vw,1.7rem); }
+  .transfer-actions form { min-width:0; }
+  .transfer-actions button { text-align:left; }
+  .transfer-receipt { border-top:1px solid var(--line); padding-top:1.15rem; }
+  .transfer-receipt .booking-form { margin-top:.65rem; }
+  .transfer-receipt input[type=file] { max-width:100%; }
+  .transfer-receipt > p { margin-top:.55rem; }
+</style>

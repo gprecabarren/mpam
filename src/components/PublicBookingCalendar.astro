@@ -6,9 +6,9 @@ import '../styles/booking-calendar.css';
 interface Props { month:string; day:string; available:Set<string>; firstMonth:string; lastMonth:string }
 const {month,day,available,firstMonth,lastMonth}=Astro.props;
 const {label,previous,next,cells}=calendarMonth(month);
-const url=(month:string)=>bookingPath+'?mes='+month;
+const url=(month:string, day?:string)=>bookingPath+'?mes='+month+(day ? '&dia='+day : '')+'#calendario-agenda';
 ---
-<nav class="agenda-calendar" aria-label="Calendario de horas disponibles">
+<nav class="agenda-calendar" aria-label="Calendario de horas disponibles" data-public-calendar>
   <div class="calendar-toolbar">
     {previous>=firstMonth ? <a href={url(previous)} aria-label="Mes anterior"><span class="site-arrow is-back" aria-hidden="true"></span></a> : <span aria-hidden="true"><span class="site-arrow is-back"></span></span>}
     <strong>{label}</strong>
@@ -17,7 +17,7 @@ const url=(month:string)=>bookingPath+'?mes='+month;
   <div class="calendar-grid">
     {calendarWeekdays.map(name=><span class="calendar-weekday">{name}</span>)}
     {cells.map(key=>!key ? <span aria-hidden="true"></span> : available.has(key)
-      ? <a href={url(month)+'&dia='+key} class="calendar-day" data-available aria-current={day===key?'date':undefined} aria-label={calendarDayLabel(key)+', horas disponibles'}>{Number(key.slice(-2))}</a>
+      ? <a href={url(month,key)} class="calendar-day" data-available aria-current={day===key?'date':undefined} aria-label={calendarDayLabel(key)+', horas disponibles'}>{Number(key.slice(-2))}</a>
       : <span class="calendar-day" aria-label={calendarDayLabel(key)+', sin horas disponibles'}>{Number(key.slice(-2))}</span>)}
   </div>
 </nav>

@@ -1,0 +1,103 @@
+---
+import { denyCache, editor } from '../../../lib/auth';
+import { readAdminReservation } from '../../../lib/admin-bookings';
+import { adminDate, adminHour, adminPesos, contactReservation, reservationCode, reservationIdPattern, reservationSection, reservationStatus, type Reservation } from '../../../lib/admin-booking-view';
+import { displayChileanPhone } from '../../../lib/booking-contact';
+import SocialIcon from '../../../components/SocialIcon.astro';
+import AdminAppHead from '../../../components/AdminAppHead.astro';
+import '../../../styles/admin.css';
+import '../../../styles/admin-workspace.css';
+import '../../../styles/admin-reservations.css';
+import '../../../styles/site-arrows.css';
+
+denyCache(Astro);
+const id = Astro.params.id || '';
+const valid = reservationIdPattern.test(id);
+if (!await editor(Astro)) return Astro.redirect('/admin/'+(valid?'?reserva='+id:''),303);
+let row:Reservation|null=null;
+let unavailable=false;
+if (valid) {
+  try { row=await readAdminReservation(id); }
+  catch { unavailable=true; Astro.response.status=503; }
+}
+if (!row && !unavailable) Astro.response.status=404;
+const state=row && reservationStatus(row);
+const whatsapp=row && contactReservation(row);
+const receipt='/api/admin/booking-receipt/?id='+id;
+const review=row?.status==='held' && !!row.transfer_notified_at && !row.transfer_reviewed_at;
+const mayConfirm=review && Date.parse(row!.hold_until)>Date.now();
+const result=Astro.url.searchParams.get('resultado');
+---
+<!doctype html>
+<html lang="es-CL">
+  <head>
+    <AdminAppHead title={row ? 'Reserva '+reservationCode(row.id)+' | MPAM' : 'Reserva | MPAM'} />
+  </head>
+  <body>
+    <header class="reservation-detail-header">
+      <img src="/images/monograma.svg" width="36" height="36" alt="" />
+      <a href={reservationSection}><span class="site-arrow is-back" aria-hidden="true"></span> Reservas y pagos</a>
+    </header>
+    <main class="reservation-detail">
+      {row && state ? <>
+        <header>
+          <p class="reservation-kicker">{row.mpam_slots?.is_demo ? 'Demostración · ' : ''}Reserva {reservationCode(row.id)}</p>
+          <h1>{row.client_name}</h1>
+          <span class="reservation-state" data-tone={state.tone}>{state.text}</span>
+          {(result==='confirmado' || result==='rechazado') && <p role="status">{result==='confirmado' ? 'Hora confirmada.' : 'Aviso rechazado y horario liberado.'}</p>}
+        </header>
+        <div class="reservation-detail-grid">
+          <section class="reservation-detail-card">
+            <h2>Consulta</h2>
+            <dl class="reservation-detail-facts">
+              <div><dt>Servicio</dt><dd>{row.offer}</dd></div>
+              <div><dt>Fecha y hora</dt><dd>{adminDate.format(new Date(row.starts_at))}–{adminHour.format(new Date(row.ends_at))}</dd></div>
+              <div><dt>Hora local</dt><dd>Chile continental</dd></div>
+              <div><dt>Registrada</dt><dd>{adminDate.format(new Date(row.created_at))}</dd></div>
+            </dl>
+          </section>
+          <section class="reservation-detail-card">
+            <h2>Contacto</h2>
+            <dl class="reservation-detail-facts">
+              <div><dt>Correo</dt><dd><a href={'mailto:'+row.client_email}>{row.client_email}</a></dd></div>
+              <div><dt>Teléfono</dt><dd>{row.client_phone ? <a href={'tel:'+row.client_phone}>{displayChileanPhone(row.client_phone)}</a> : 'Sin teléfono registrado'}</dd></div>
+            </dl>
+            {whatsapp && <div class="reservation-actions"><a href={whatsapp} target="_blank" rel="noopener noreferrer" class="reservation-contact"><SocialIcon network="whatsapp" /> Escribir por WhatsApp</a></div>}
+          </section>
+        </div>
+        <section class="reservation-detail-card">
+          <h2>Pago</h2>
+          <dl class="reservation-detail-facts">
+            <div><dt>Monto</dt><dd>{adminPesos.format(row.amount)} CLP</dd></div>
+            <div><dt>Medio de pago</dt><dd>{row.payment_method==='transfer'?'Transferencia bancaria':'Mercado Pago'}</dd></div>
+            {row.transfer_notified_at && <div><dt>Aviso de transferencia</dt><dd>{adminDate.format(new Date(row.transfer_notified_at))}</dd></div>}
+            {row.transfer_reviewed_at && <div><dt>Revisado</dt><dd>{adminDate.format(new Date(row.transfer_reviewed_at))}</dd></div>}
+            {row.transfer_reference && <div><dt>Folio registrado</dt><dd>{row.transfer_reference}</dd></div>}
+          </dl>
+          {row.mpam_booking_payments.map(payment=><p>Operación {payment.payment_id} · {payment.issue || payment.status}</p>)}
+          {row.payment_method==='transfer' && <div class="reservation-detail-card">
+            <h3>Comprobante</h3>
+            {row.receipt_uploaded_at ? <>
+              {/^image\/(?:jpeg|png|webp)$/.test(row.receipt_type || '') && <img src={receipt} alt="Comprobante de transferencia adjunto" loading="lazy" />}
+              <div class="reservation-actions"><a class="reservation-contact" href={receipt+'&descargar=1'}>Descargar comprobante</a></div>
+            </> : <p>La persona no adjuntó un comprobante.</p>}
+          </div>}
+          {review && <form class="reservation-review" data-review-reservation={row.id}>
+            <h3>Revisar aviso</h3>
+            {mayConfirm ? <label><input type="checkbox" name="verified" /> {row.mpam_slots?.is_demo ? 'Confirmo que este aviso es una simulación.' : 'Verifiqué el abono y el monto en la cuenta bancaria.'}</label>
+              : <p>Expiró el plazo para confirmar esta hora.</p>}
+            <div class="reservation-actions">
+              {mayConfirm && <button class="primary" type="submit" value="approve" disabled>Confirmar hora</button>}
+              <button type="submit" value="reject">Rechazar aviso y liberar hora</button>
+            </div>
+            <p class="reservation-list-status" role="status" data-review-status></p>
+          </form>}
+        </section>
+      </> : <header>
+        <h1>{unavailable?'No se pudo cargar la reserva':'Reserva no disponible'}</h1>
+        <a href={reservationSection}>Volver a Reservas y pagos</a>
+      </header>}
+    </main>
+    <script src="../../../scripts/admin-booking-detail.ts"></script>
+  </body>
+</html>

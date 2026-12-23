@@ -1,0 +1,16 @@
+{
+  "id": "/admin/",
+  "name": "MPAM · Administración",
+  "short_name": "MPAM",
+  "start_url": "/admin/",
+  "scope": "/admin/",
+  "display": "standalone",
+  "lang": "es-CL",
+  "theme_color": "#f7f3e8",
+  "background_color": "#f7f3e8",
+  "icons": [
+    { "src": "/images/app/mpam-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/images/app/mpam-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/images/app/mpam-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

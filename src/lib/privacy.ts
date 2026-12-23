@@ -1,3 +1,6 @@
+export const oldTransferPrivacy = 'Si eliges transferencia bancaria, registramos el folio que nos informas y lo usamos junto con el monto y el estado de la reserva para comprobar el abono. El aviso queda pendiente de revisión antes de confirmar la hora. Si el sitio indica «Modo demostración», los datos bancarios y el monto que ves son de prueba.';
+export const transferPrivacy = 'Si eliges transferencia bancaria, registramos tu aviso para revisar el abono antes de confirmar la hora. Al abrir WhatsApp, se prepara un mensaje para MPAM con el nombre de la reserva, su referencia, fecha, servicio y monto. Tú decides si lo envías desde WhatsApp. Puedes subir un comprobante de forma opcional. El archivo queda asociado a la reserva y solo las cuentas autorizadas del panel pueden consultarlo. La demostración utiliza datos ficticios.';
+
 export const privacySeoDefaults = {
   title: 'Política de privacidad',
   description: 'Conoce cómo María Paz Aliaga Moscoso trata los datos de contacto, reservas, pagos y navegación en mpam.cl y cómo solicitar información sobre tus datos.',
@@ -21,7 +24,7 @@ export const privacyDefaults = {
     },
     {
       title: 'Mercado Pago y transferencias',
-      content: 'Si eliges Mercado Pago, el sitio envía al proveedor el correo, el monto y una referencia de tu reserva. Ingresas el medio de pago directamente en Mercado Pago. MPAM recibe la referencia y el estado de la operación para verificar el cobro y actualizar la hora reservada. Los datos de tu tarjeta se ingresan en la página de Mercado Pago, de acuerdo con su [declaración de privacidad](https://www.mercadolibre.cl/privacidad).\n\nSi eliges transferencia bancaria, registramos el folio que nos informas y lo usamos junto con el monto y el estado de la reserva para comprobar el abono. El aviso queda pendiente de revisión antes de confirmar la hora. Si el sitio indica «Modo demostración», los datos bancarios y el monto que ves son de prueba.',
+      content: 'Si eliges Mercado Pago, el sitio envía al proveedor el correo, el monto y una referencia de tu reserva. Ingresas el medio de pago directamente en Mercado Pago. MPAM recibe la referencia y el estado de la operación para verificar el cobro y actualizar la hora reservada. Los datos de tu tarjeta se ingresan en la página de Mercado Pago, de acuerdo con su [declaración de privacidad](https://www.mercadolibre.cl/privacidad).\n\n'+transferPrivacy,
     },
     {
       title: 'Opiniones y sugerencias',

@@ -4,6 +4,8 @@ import { editor,json,sameOrigin } from '../../../lib/auth';
 import { checkoutConfigured, transferConfigured } from '../../../lib/booking';
 import { transferAccessConfigured } from '../../../lib/transfer-access';
 import { loadContent,siteDatabase } from '../../../lib/content';
+import { readAdminReservation, reservationColumns } from '../../../lib/admin-bookings';
+import { notifyReservation } from '../../../lib/admin-push';
 
 const slotInput=z.object({
   id:z.uuid().nullable(),day:z.iso.date(),time:z.iso.time({precision:-1}),duration:z.number().int().min(10).max(180),enabled:z.boolean(),
@@ -16,21 +18,26 @@ export const GET:APIRoute=async ctx=>{
   if (!await editor(ctx)) return json({error:'Inicia sesión.'},401);
   try {
     const db=siteDatabase();
-    const page=Number(ctx.url.searchParams.get('page')||1);
-    if (!Number.isInteger(page)||page<1||page>200) return json({error:'Página inválida.'},400);
-    const start=(page-1)*25;
-    let reservations=db.from('mpam_bookings').select('id,starts_at,ends_at,client_name,client_email,client_phone,offer,amount,status,hold_until,payment_method,transfer_reference,transfer_notified_at,transfer_reviewed_at,mpam_slots(is_demo),mpam_booking_payments(payment_id,status,issue)');
-    if (ctx.url.searchParams.get('filter')==='transfers') {
-      reservations=reservations.eq('payment_method','transfer').not('transfer_notified_at','is',null).is('transfer_reviewed_at',null);
+    if (ctx.url.searchParams.get('view')==='reservations') {
+      const page=Number(ctx.url.searchParams.get('page')||1);
+      if (!Number.isInteger(page)||page<1||page>10000) return json({error:'Página inválida.'},400);
+      const start=(page-1)*25;
+      let query=db.from('mpam_bookings').select(reservationColumns);
+      const filter=ctx.url.searchParams.get('filter');
+      if (filter==='transfers') query=query.eq('payment_method','transfer').eq('status','held')
+        .not('transfer_notified_at','is',null).is('transfer_reviewed_at',null).gt('hold_until',new Date().toISOString());
+      if (filter==='paid') query=query.eq('status','paid');
+      const bookings=await query.order('created_at',{ascending:false}).order('id',{ascending:false}).range(start,start+25);
+      if (bookings.error) throw bookings.error;
+      return json({bookings:bookings.data.slice(0,25),hasNext:bookings.data.length>25});
     }
-    const [slots,bookings,content]=await Promise.all([
+    const [slots,content]=await Promise.all([
       db.from('mpam_slots').select('id,starts_at,ends_at,enabled,is_demo').gt('starts_at',new Date().toISOString()).order('starts_at').limit(1000),
-      reservations.order('created_at',{ascending:false}).order('id',{ascending:false}).range(start,start+25),
       loadContent(ctx.url,true),
     ]);
-    if (slots.error||bookings.error) throw new Error();
+    if (slots.error) throw slots.error;
     const {booking}=content.site;
-    return json({slots:slots.data,bookings:bookings.data.slice(0,25),hasNext:bookings.data.length>25,
+    return json({slots:slots.data,
       paymentReady:checkoutConfigured(ctx.url),transferReady:transferAccessConfigured() && (booking.demo || transferConfigured(booking.transfer)),demo:booking.demo,
       mercadoPagoEnabled:booking.mercadoPagoEnabled,transferEnabled:booking.transfer.enabled,
       published:booking.enabled,priced:!!booking.price,duration:Number(booking.duration)});
@@ -88,6 +95,10 @@ export const PATCH:APIRoute=async ctx=>{
     const {data,error}=await siteDatabase().rpc('mpam_review_transfer',{p_booking:id,p_approve:action==='approve',p_editor:email});
     if (error) throw error;
     if (!data) return json({error:'Esta reserva ya fue revisada o el plazo venció. Revisa la disponibilidad antes de confirmar otra hora.'},409);
+    if (action==='approve') {
+      const row=await readAdminReservation(id).catch(()=>null);
+      if (row && !row.mpam_slots?.is_demo) notifyReservation(id,'paid');
+    }
     return json({ok:true});
   } catch {
     return json({error:'No se pudo guardar la revisión de la transferencia.'},503);

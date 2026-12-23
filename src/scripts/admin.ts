@@ -1,5 +1,6 @@
 import type { Site } from '../lib/model';
 import { adminSections } from '../lib/admin-sections';
+import { installedMobileAdmin } from '../lib/mobile-admin';
 import { themeIds, themes, type Theme } from '../lib/themes';
 import { buttonShapes, fontIds, fonts, photoColors } from '../lib/site-options';
 import { normalizeSearch, searchEntries, type SearchEntry } from './admin-search';
@@ -12,8 +13,7 @@ const form = document.querySelector<HTMLFormElement>('#editor');
 
 const labels: Record<string,string> = {
   theme: 'Diseño publicado', showDesignPicker: 'Mostrar «Cambiar diseño» en todo el sitio',
-  heroMonogram: 'Recortar la foto de portada con el monograma',
-  heroMonogramColor: 'Color del monograma de portada (HEX)',
+  heroMonogram: 'Mostrar el monograma original en portada',
   portraitFrameColor: 'Color del marco del retrato (HEX)',
   appearance: 'Tipografía, botones y accesos', font: 'Tipografía de todo el sitio', buttons: 'Forma de los botones',
   floatingWhatsapp: 'Activar WhatsApp flotante', floatingLabel: 'Texto accesible del WhatsApp flotante',
@@ -130,6 +130,9 @@ async function init(form: HTMLFormElement) {
   const inbox = document.querySelector<HTMLElement>('[data-inbox]')!;
   const bookingAdmin = document.querySelector<HTMLElement>('[data-booking-admin]')!;
   const bookingHelp = document.querySelector<HTMLElement>('[data-booking-help]')!;
+  const bookingList = document.querySelector<HTMLElement>('[data-reservation-list]')!;
+  const installGuide = document.querySelector<HTMLElement>('[data-admin-install]')!;
+  const pushSettings = document.querySelector<HTMLElement>('[data-admin-push]')!;
   const menu = document.querySelector<HTMLButtonElement>('[data-workspace-menu]')!;
   const search = document.querySelector<HTMLInputElement>('#editor-search')!;
   const searchPanel = search.closest('.workspace-search')!;
@@ -138,6 +141,12 @@ async function init(form: HTMLFormElement) {
   const searchEmpty = searchPopup.querySelector<HTMLElement>('[data-search-empty]')!;
   const searchStatus = document.querySelector<HTMLElement>('#editor-search-status')!;
   const sectionLinks = document.querySelectorAll<HTMLAnchorElement>('[data-section-link]');
+  const mobileApp=installedMobileAdmin();
+  const sections=adminSections.filter(section=>!section.installedOnly || mobileApp);
+  for (const section of adminSections.filter(section=>section.installedOnly)) {
+    const link=sectionMenu.querySelector<HTMLElement>('[data-section-link="'+section.id+'"]');
+    if (link) link.hidden=!mobileApp;
+  }
   let site: Data;
   let revision: number;
   let active = adminSections[0];
@@ -310,7 +319,7 @@ async function init(form: HTMLFormElement) {
         if (path[0] === 'colors') control.placeholder = '#000000 · vacío usa el color del tema';
         if (key === 'whatsapp') { control.inputMode = 'numeric'; control.placeholder = '56912345678'; }
         if (key === 'linkedin' || key === 'nexo') { control.type = 'url'; control.placeholder = 'https://'; }
-        if (key === 'heroMonogramColor' || key === 'portraitFrameColor') {
+        if (key === 'portraitFrameColor') {
           const row = make('div');
           row.className = 'field-color';
           const picker = make('input');
@@ -417,7 +426,7 @@ async function init(form: HTMLFormElement) {
   }
 
   function getSearchEntries() {
-    const entries: SearchEntry[] = adminSections.map(({title,description,keywords,id}) => ({
+    const entries: SearchEntry[] = sections.map(({title,description,keywords,id}) => ({
       title, trail: 'Sección', keywords, text: description, kind: 'section', href: id,
     }));
     if (!site) return entries;
@@ -557,9 +566,11 @@ async function init(form: HTMLFormElement) {
   }
 
   function navigate(id: string, moveFocus = false, updateAddress = true) {
-    const next = adminSections.find((section) => section.id === id) ?? adminSections[0];
+    const next = sections.find((section) => section.id === id) ?? sections[0];
     const openModeration = next.id === 'moderacion' && inbox.hidden;
     const openBooking = next.id === 'reservas' && bookingAdmin.hidden;
+    const openReservations = next.id === 'reservas-pagos' && bookingList.hidden;
+    const openPush = next.id === 'notificaciones' && pushSettings.hidden;
     active = next;
     title.textContent = active.title;
     description.textContent = active.description;
@@ -567,6 +578,9 @@ async function init(form: HTMLFormElement) {
     inbox.hidden = active.id !== 'moderacion';
     bookingAdmin.hidden = active.id !== 'reservas';
     bookingHelp.hidden = active.id !== 'agenda';
+    bookingList.hidden = active.id !== 'reservas-pagos';
+    installGuide.hidden = active.id !== 'instalar-app';
+    pushSettings.hidden = active.id !== 'notificaciones';
     form.hidden = !active.keys.length;
     for (const link of sectionMenu.querySelectorAll<HTMLAnchorElement>('[data-section-link]')) {
       if (link.dataset.sectionLink === active.id) link.setAttribute('aria-current','page');
@@ -578,6 +592,8 @@ async function init(form: HTMLFormElement) {
     renderFields();
     if (openModeration) inbox.dispatchEvent(new Event('moderation:open'));
     if (openBooking) bookingAdmin.dispatchEvent(new Event('booking:open'));
+    if (openReservations) bookingList.dispatchEvent(new Event('bookings:open'));
+    if (openPush) pushSettings.dispatchEvent(new Event('push:open'));
     if (moveFocus) {
       title.focus({preventScroll:true});
       window.scrollTo({top:0});

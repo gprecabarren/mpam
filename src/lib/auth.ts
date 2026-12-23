@@ -2,6 +2,7 @@ import { randomBytes, createHash } from 'node:crypto';
 import { createRemoteJWKSet, jwtVerify, SignJWT } from 'jose';
 import type { APIContext } from 'astro';
 import { localEditor, officialOrigin, setting } from './config';
+import { reservationIdPattern, reservationPath } from './admin-booking-view';
 
 const issuer = 'https://vercel.com';
 const jwks = createRemoteJWKSet(new URL('/.well-known/jwks', issuer));
@@ -9,12 +10,13 @@ const session = 'mpam_admin';
 const attempt = 'mpam_login';
 const sessionCookie = { path: '/', httpOnly: true, secure: true, sameSite: 'lax' } as const;
 const callbackPath = '/api/auth/vercel/callback/';
-const allowed = () => setting('ADMIN_EMAILS').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+export const editorEmails = () => setting('ADMIN_EMAILS').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+const validReservation = (id:unknown): id is string => typeof id==='string' && reservationIdPattern.test(id);
 const key = () => new TextEncoder().encode(setting('ADMIN_SESSION_SECRET'));
 const random = () => randomBytes(32).toString('base64url');
 
 function sessionConfigured() {
-  return key().length >= 32 && allowed().length > 0;
+  return key().length >= 32 && editorEmails().length > 0;
 }
 export function authConfigured() {
   return sessionConfigured() && !!(setting('VERCEL_APP_CLIENT_ID') && setting('VERCEL_APP_CLIENT_SECRET'));
@@ -43,13 +45,15 @@ export async function editor(ctx: APIContext) {
   if (!token) return null;
   try {
     const {payload} = await jwtVerify(token, key(), {algorithms:['HS256'], issuer:'mpam', audience:'mpam-admin', requiredClaims:['exp','sub']});
-    return typeof payload.email === 'string' && allowed().includes(payload.email) ? payload.email : null;
+    return typeof payload.email === 'string' && editorEmails().includes(payload.email) ? payload.email : null;
   } catch { return null; }
 }
 export function login(ctx: APIContext) {
   if (!authConfigured() || ctx.url.origin !== officialOrigin()) return ctx.redirect('/admin/?error=configuracion');
   const verifier = random(), state = random(), nonce = random();
-  ctx.cookies.set(attempt, JSON.stringify({verifier,state,nonce}), {...sessionCookie,maxAge:600});
+  const candidate = ctx.url.searchParams.get('reserva');
+  const reservation = validReservation(candidate) ? candidate : undefined;
+  ctx.cookies.set(attempt, JSON.stringify({verifier,state,nonce,reservation}), {...sessionCookie,maxAge:600});
   const next = new URL('/oauth/authorize', issuer);
   next.search = new URLSearchParams({
     client_id: setting('VERCEL_APP_CLIENT_ID'), redirect_uri: officialOrigin()+callbackPath, response_type:'code',
@@ -64,7 +68,7 @@ export async function completeLogin(ctx: APIContext) {
   ctx.cookies.delete(attempt,sessionCookie);
   if (!raw || !authConfigured() || ctx.url.origin !== officialOrigin()) return ctx.redirect('/admin/?error=acceso');
   try {
-    const {verifier, state, nonce} = JSON.parse(raw);
+    const {verifier, state, nonce, reservation} = JSON.parse(raw);
     const code = ctx.url.searchParams.get('code');
     const identityIssuer = ctx.url.searchParams.get('iss');
     if (!code || code.length > 4096 || !state || state !== ctx.url.searchParams.get('state') || (identityIssuer && identityIssuer !== issuer)) return ctx.redirect('/admin/?error=acceso');
@@ -76,9 +80,9 @@ export async function completeLogin(ctx: APIContext) {
     const {id_token} = await request.json();
     const {payload} = await jwtVerify(id_token,jwks,{issuer,audience:setting('VERCEL_APP_CLIENT_ID'),algorithms:['RS256'],requiredClaims:['exp','sub','nonce']});
     const email = typeof payload.email === 'string' ? payload.email.toLowerCase() : '';
-    if (!nonce || payload.nonce !== nonce || payload.email_verified === false || !allowed().includes(email)) return ctx.redirect('/admin/?error=autorizacion');
+    if (!nonce || payload.nonce !== nonce || payload.email_verified === false || !editorEmails().includes(email)) return ctx.redirect('/admin/?error=autorizacion');
     await openEditorSession(ctx, email, payload.sub!);
-    return ctx.redirect('/admin/');
+    return ctx.redirect(validReservation(reservation) ? reservationPath(reservation) : '/admin/');
   } catch { return ctx.redirect('/admin/?error=acceso'); }
 }
 export function logout(ctx: APIContext) {

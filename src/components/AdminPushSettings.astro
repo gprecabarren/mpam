@@ -1,0 +1,22 @@
+---
+import '../styles/admin-app.css';
+---
+<section class="admin-push" data-admin-push aria-labelledby="workspace-title" hidden>
+  <div class="app-install-card">
+    <h2>Avisos en este teléfono</h2>
+    <p>Recibe avisos al entrar una reserva, al registrar una transferencia y al confirmarse el pago.</p>
+    <div class="admin-push-actions">
+      <button type="button" class="primary" data-push-enable disabled>Activar avisos</button>
+      <button type="button" data-push-test disabled>Enviar notificación de prueba</button>
+      <button type="button" data-push-disable disabled>Desactivar en este teléfono</button>
+    </div>
+    <p class="admin-push-status" role="status" data-push-status></p>
+  </div>
+  <div class="app-install-card">
+    <div class="admin-push-history-head">
+      <h2>Avisos recientes de agenda</h2><button type="button" data-push-refresh>Actualizar</button>
+    </div>
+    <p data-push-empty hidden>Aún no hay avisos de agenda.</p>
+    <ol class="admin-push-history" data-push-history></ol>
+  </div>
+</section>

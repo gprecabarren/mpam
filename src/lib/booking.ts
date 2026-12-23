@@ -6,6 +6,7 @@ import { databaseEnabled, siteDatabase } from './content';
 import { bookingZone, demoTransferDetails } from './booking-options';
 import { bookingPhoneError, normalizeChileanPhone, validBookingEmail } from './booking-contact';
 import { transferAccessConfigured } from './transfer-access';
+import { notifyReservation } from './admin-push';
 import type { Site } from './model';
 
 export const bookingCaptchaAction = 'RESERVAR_CONSULTA';
@@ -27,7 +28,8 @@ export type Slot = { id:string; starts_at:string; ends_at:string; enabled?:boole
 type TransferDetails = Pick<Site['booking']['transfer'],'holder'|'rut'|'bank'|'accountType'|'accountNumber'|'email'|'instructions'> & {demo?:boolean};
 export type Booking = {
   id:string; starts_at:string; ends_at:string; offer:string; status:string; checkout_until:string; hold_until:string; amount:number;
-  payment_method:'mercadopago'|'transfer'; transfer_details:TransferDetails|null; transfer_notified_at:string|null;
+  client_name:string; payment_method:'mercadopago'|'transfer'; transfer_details:TransferDetails|null; transfer_notified_at:string|null;
+  receipt_uploaded_at:string|null;
 };
 
 const accessToken = () => setting('MPAM_MERCADOPAGO_ACCESS_TOKEN');
@@ -94,6 +96,7 @@ export async function createCheckout(input:BookingInput, config:Site['booking'])
     }
     const updated = await db.from('mpam_bookings').update({preference_id:result.id}).eq('id',booking.id).eq('status','held');
     if (updated.error) throw updated.error;
+    notifyReservation(booking.id,'booking',config.demo);
     return url.href;
   } catch (error) {
     await db.from('mpam_bookings').update({status:'released'}).eq('id',booking.id).eq('status','held');
@@ -125,7 +128,7 @@ export function transferFields({holder,accountType,rut,bank,accountNumber,email}
 
 export async function getBooking(id:string) {
   const {data,error} = await siteDatabase().from('mpam_bookings')
-    .select('id,starts_at,ends_at,offer,status,checkout_until,hold_until,amount,payment_method,transfer_details,transfer_notified_at').eq('id',id).maybeSingle();
+    .select('id,starts_at,ends_at,offer,status,checkout_until,hold_until,amount,client_name,payment_method,transfer_details,transfer_notified_at,receipt_uploaded_at').eq('id',id).maybeSingle();
   if (error) throw error;
   return data as Booking | null;
 }
@@ -146,11 +149,15 @@ export async function reconcilePayment(id:string, expectedBooking?:string) {
   const approved = payment.date_approved ? new Date(payment.date_approved) : null;
   if (!booking.success || (expectedBooking && booking.data !== expectedBooking) || payment.live_mode !== !testMode() ||
       typeof payment.status !== 'string' || !Number.isFinite(updated.getTime()) || !Number.isFinite(Number(payment.transaction_amount))) return;
-  if ((await getBooking(booking.data))?.payment_method !== 'mercadopago') return;
+  const previous = await getBooking(booking.data);
+  if (previous?.payment_method !== 'mercadopago') return;
   const {error} = await siteDatabase().rpc('mpam_apply_booking_payment',{
     p_booking:booking.data,p_payment:id,p_status:payment.status,p_currency:String(payment.currency_id || ''),
     p_amount:Number(payment.transaction_amount),p_approved:approved && Number.isFinite(approved.getTime()) ? approved.toISOString() : null,
     p_updated:updated.toISOString(),
   });
   if (error) throw error;
+  if (payment.status==='approved' && previous.status!=='paid' && (await getBooking(booking.data))?.status==='paid') {
+    notifyReservation(booking.data,'paid');
+  }
 }

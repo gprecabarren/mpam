@@ -1,0 +1,19 @@
+---
+import { denyCache } from '../../lib/auth';
+import AdminAppHead from '../../components/AdminAppHead.astro';
+import AdminAppInstall from '../../components/AdminAppInstall.astro';
+import '../../styles/admin.css';
+denyCache(Astro);
+---
+<!doctype html>
+<html lang="es-CL">
+  <head><AdminAppHead title="Instalar MPAM en el teléfono | MPAM" /></head>
+  <body>
+    <main class="app-install-page">
+      <a href="/admin/">Volver al panel</a>
+      <h1>Instalar la app</h1>
+      <AdminAppInstall />
+    </main>
+    <script src="../../scripts/admin-app.ts"></script>
+  </body>
+</html>

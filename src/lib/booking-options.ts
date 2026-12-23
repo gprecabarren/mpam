@@ -23,5 +23,5 @@ export const transferDefaults = {
 export const demoTransferDetails = {
   holder: 'Titular de demostración', rut: '0.000.000-0', bank: 'Banco de demostración',
   accountType: 'Cuenta Vista', accountNumber: '000000000000', email: 'agenda@example.com',
-  instructions: 'Simula el aviso con un folio de ejemplo. No hagas una transferencia.',
+  instructions: 'Puedes simular el aviso sin transferir dinero.',
 };

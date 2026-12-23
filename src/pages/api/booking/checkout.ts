@@ -5,10 +5,11 @@ import { bookingPath } from '../../../lib/booking-options';
 import { loadContent } from '../../../lib/content';
 import { json, sameOrigin } from '../../../lib/auth';
 import { grantTransferAccess } from '../../../lib/transfer-access';
+import { notifyReservation } from '../../../lib/admin-push';
 
 export const POST: APIRoute = async (ctx) => {
   if (!sameOrigin(ctx)) return json({message:'Origen no permitido.'},403);
-  const reject = (code:string, day='') => ctx.redirect(bookingPath+'?error='+code+(day ? '&dia='+day : ''),303);
+  const reject = (code:string, day='') => ctx.redirect(bookingPath+'?error='+code+(day ? '&dia='+day : '')+'#calendario-agenda',303);
   try {
     if (!ctx.request.headers.get('content-type')?.startsWith('application/x-www-form-urlencoded')) return reject('datos');
     const raw = await ctx.request.text();
@@ -28,6 +29,7 @@ export const POST: APIRoute = async (ctx) => {
       const reservation = await createTransfer(input.data,site.booking);
       if (!reservation) return reject('horario',day);
       await grantTransferAccess(ctx.cookies,reservation.id,reservation.checkout_until);
+      notifyReservation(reservation.id,'booking',site.booking.demo);
       const response = ctx.redirect(bookingPath+'reserva/?ref='+reservation.id,303);
       response.headers.set('Cache-Control','private, no-store');
       return response;

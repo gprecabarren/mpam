@@ -5,7 +5,7 @@ import '../styles/booking-calendar.css';
 <section class="booking-admin" data-booking-admin aria-labelledby="workspace-title" hidden>
   <p role="status" data-booking-admin-status>Cargando agenda…</p>
   <p data-booking-payment-status></p>
-  <div class="booking-admin-links"><a href="#agenda" data-section-link="agenda">Configurar agenda y medios de pago</a><a href="/agendar/" target="_blank" rel="noopener">Ver agenda pública <span class="site-arrow is-external" aria-hidden="true"></span></a></div>
+  <div class="booking-admin-links"><a href="#agenda" data-section-link="agenda">Configurar agenda y medios de pago</a><a href="#reservas-pagos" data-section-link="reservas-pagos">Reservas y pagos</a><a href="/agendar/" target="_blank" rel="noopener">Ver agenda pública <span class="site-arrow is-external" aria-hidden="true"></span></a></div>
   <div class="booking-calendar-workspace">
     <div class="booking-admin-list agenda-calendar">
       <h2>Calendario</h2>
@@ -38,23 +38,17 @@ import '../styles/booking-calendar.css';
     <label><input name="enabled" type="checkbox" checked /> Mostrar a visitantes</label>
     <div><button type="submit" class="primary">Guardar horario</button> <button type="reset" data-slot-cancel hidden>Salir de la edición</button></div>
   </form>
-  <div class="booking-admin-list">
-    <h2>Reservas y pagos</h2>
-    <label class="inbox-filter">Mostrar <select data-booking-filter><option value="all">Todas las reservas</option><option value="transfers">Transferencias por revisar</option></select></label>
-    <ul data-booking-reservations></ul>
-    <div class="inbox-controls"><button type="button" data-booking-prev hidden>Anteriores</button><button type="button" data-booking-next hidden>Siguiente página</button></div>
-  </div>
 </section>
 
 <section class="booking-admin-list booking-transfer-help" data-booking-help hidden>
   <details open>
     <summary>Cómo funcionan la agenda y la transferencia</summary>
     <ol>
-      <li>En Horarios y reservas, selecciona un día en el calendario. Agrega las horas disponibles o cópialas a otra fecha.</li>
+      <li>En Horarios disponibles, selecciona un día en el calendario. Agrega las horas disponibles o cópialas a otra fecha.</li>
       <li>Define el precio en pesos, completa los datos de la cuenta y activa «Aceptar transferencias bancarias». Guarda los cambios para publicar.</li>
       <li>La persona elige una hora y «Transferencia bancaria», completa sus datos y la verificación de seguridad, y pulsa «Continuar al pago». Los datos bancarios se muestran en el navegador que inició esa reserva, durante el plazo de pago.</li>
-      <li>La persona puede copiar los datos en el orden que usa la app bancaria. Después transfiere y registra el número de operación del comprobante en ese mismo navegador.</li>
-      <li>En Reservas y pagos, filtra por «Transferencias por revisar». Comprueba el abono y el monto en la cuenta bancaria antes de confirmar la hora. Si el aviso es incorrecto, puedes rechazarlo y liberar el horario.</li>
+      <li>Después de transferir, la persona pulsa «Avisar por WhatsApp que hice la transferencia» y envía el mensaje al número configurado en Ubicación y contacto. Puede adjuntar una foto o un PDF como comprobante en la página de reserva.</li>
+      <li>En Reservas y pagos, filtra por «Transferencias por revisar» y abre la ficha. Consulta el comprobante si se adjuntó y comprueba el abono y el monto directamente en la cuenta bancaria antes de confirmar la hora. Si el aviso es incorrecto, puedes rechazarlo y liberar el horario.</li>
       <li>La persona puede volver a su enlace para consultar el estado. Los plazos para avisar y revisar se pueden ajustar aquí.</li>
     </ol>
     <p><strong>Para publicar reservas reales:</strong> agrega fechas en «Horarios reales», fija el precio y los datos de la cuenta, desactiva «Modo demostración» y guarda. La demostración usa horarios y datos bancarios ficticios.</p>
