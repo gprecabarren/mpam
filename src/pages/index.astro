@@ -35,13 +35,11 @@ const structured = { '@context':'https://schema.org','@graph':[
           {bookingPosition==='last' && <BookingLink site={site} placement="home" />}
         </div>
       </div>
-      {home.image ? <div class="hero-visual">
-        <img class="hero-photo" src={home.image} alt={home.imageAlt} width="1120" height="900" fetchpriority="high" />
-        {home.heroMonogram && <div class="hero-emblem">
-          <img src="/images/monograma.svg" alt={brand.logoAlt || 'Monograma de María Paz Aliaga'} width="129" height="122" />
-        </div>}
-      </div> : home.heroMonogram && <div class="hero-visual" data-monogram>
-        <img src="/images/monograma.svg" alt={brand.logoAlt || 'Monograma de María Paz Aliaga'} width="560" height="529" fetchpriority="high" />
+      {(home.image || home.heroMonogram) && <div class="hero-visual" data-monogram={home.heroMonogram ? '' : undefined}>
+        {home.image && <img class="hero-photo" src={home.image} alt={home.imageAlt} width="1120" height="900" fetchpriority="high" />}
+        {home.heroMonogram && <img class="hero-monogram" src="/images/monograma.svg"
+          alt={home.image ? '' : brand.logoAlt || 'Monograma de María Paz Aliaga'} width="560" height="529"
+          fetchpriority={home.image ? undefined : 'high'} />}
       </div>}
     </div>
   </section>

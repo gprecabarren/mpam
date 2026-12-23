@@ -13,7 +13,7 @@ const form = document.querySelector<HTMLFormElement>('#editor');
 
 const labels: Record<string,string> = {
   theme: 'Diseño publicado', showDesignPicker: 'Mostrar «Cambiar diseño» en todo el sitio',
-  heroMonogram: 'Mostrar el monograma original junto a la foto de portada',
+  heroMonogram: 'Superponer el monograma original sobre toda la foto de portada',
   portraitFrameColor: 'Color del marco del retrato (HEX)',
   appearance: 'Tipografía, botones y accesos', font: 'Tipografía de todo el sitio', buttons: 'Forma de los botones',
   floatingWhatsapp: 'Activar WhatsApp flotante', floatingLabel: 'Texto accesible del WhatsApp flotante',
