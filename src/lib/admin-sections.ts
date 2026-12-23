@@ -25,6 +25,7 @@ export const adminGroups: { label: string; sections: Section[] }[] = [
     { id: 'terminos', title: 'Términos y condiciones', description: 'Edita el alcance de la asesoría, las cancelaciones y el correo de contacto. Al desactivar la página se retiran sus enlaces del pie y la agenda.', icon: 'M5 3h14v18H5zM8 8h8m-8 4h8m-8 4 2 2 4-4', keywords: 'política cancelación reserva devolución retracto reprogramación asesoría términos activar desactivar', keys: ['terms'] },
   ] },
   { label: 'Opiniones', sections: [
+    { id: 'avisos-opiniones', title: 'Avisos de opiniones', description: 'Configura quién recibe los comentarios por correo y si se notifica a la app móvil.', icon: 'M3 5h18v14H3z m0 1 9 7 9-7', keywords: 'opiniones sugerencias notificaciones correo gmail destinatario asunto plantilla remitente moderación app prueba', keys: ['feedbackAlerts'] },
     { id: 'moderacion', title: 'Moderación', description: 'Revisa, aprueba o retira opiniones y sugerencias.', icon: 'M20 16H8l-4 4V4h16zm-11-6 2 2 4-4', keywords: 'bandeja comentarios pendientes aprobados publicados rechazados sugerencias opiniones aprobar moderar', keys: [] },
     { id: 'pagina-opiniones', title: 'Página de opiniones', description: 'Edita los textos y la visibilidad de la sección pública.', icon: 'M20 16H8l-4 4V4h16zm-12-7h8m-8 3h5', keywords: 'formulario comentarios sugerencias opiniones página pública activar desactivar', keys: ['feedback','opinions'] },
   ] },

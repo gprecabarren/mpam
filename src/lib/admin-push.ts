@@ -26,6 +26,8 @@ export const subscriptionSchema = z.object({
   keys:z.object({p256dh:z.string().regex(/^[\w-]{87}$/),auth:z.string().regex(/^[\w-]{22}$/)}),
 });
 export type PushDevice = {endpoint:string; device_id:string; p256dh:string; auth_secret:string};
+export type PushPreferences = {booking_enabled:boolean; feedback_enabled:boolean};
+type PushMessage = {title:string;body:string;destination:string;tag:string};
 type Identity = {public_key:string;private_key:string};
 
 export async function pushIdentity(create = false): Promise<Identity|null> {
@@ -60,7 +62,7 @@ export function pushNotice(kind:BookingAlertKind, id:string) {
   return {...bookingAlertCopy[kind],destination:reservationPath(id),tag:'mpam-'+kind+'-'+id};
 }
 
-export async function sendPush(identity:Identity, device:PushDevice, notice:{title:string;body:string;destination:string;tag:string}) {
+export async function sendPush(identity:Identity, device:PushDevice, notice:PushMessage) {
   if (!pushProvider(device.endpoint)) return false;
   try {
     await webPush.sendNotification({
@@ -78,15 +80,15 @@ export async function sendPush(identity:Identity, device:PushDevice, notice:{tit
   }
 }
 
-async function deliverPush(db: ReturnType<typeof siteDatabase>,id:string,kind:BookingAlertKind) {
+export async function deliverPush(db: ReturnType<typeof siteDatabase>,channel:keyof PushPreferences,notice:PushMessage) {
   const recipients=editorEmails();
   if (!recipients.length) return;
   const [identity,devices] = await Promise.all([
     pushIdentity(),
-    db.from('mpam_push_devices').select('endpoint,device_id,p256dh,auth_secret').in('editor_email',recipients).limit(32),
+    db.from('mpam_push_devices').select('endpoint,device_id,p256dh,auth_secret').in('editor_email',recipients).eq(channel,true).limit(32),
   ]);
   if (!identity || devices.error) return;
-  await Promise.allSettled(devices.data.map(device=>sendPush(identity,device,pushNotice(kind,id))));
+  await Promise.allSettled(devices.data.map(device=>sendPush(identity,device,notice)));
 }
 
 async function publish(id:string,kind:BookingAlertKind) {
@@ -100,7 +102,7 @@ async function publish(id:string,kind:BookingAlertKind) {
   const {bookingEmail,mobileEnabled}=site.bookingAlerts;
   const outcomes=await Promise.allSettled([
     sendBookingAlert(bookingEmail,id,kind),
-    mobileEnabled ? deliverPush(db,id,kind) : undefined,
+    mobileEnabled ? deliverPush(db,'booking_enabled',pushNotice(kind,id)) : undefined,
   ]);
   if (outcomes.some(result=>result.status==='rejected')) {
     console.error('MPAM: uno de los canales de aviso no pudo enviar la notificación.');

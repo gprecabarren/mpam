@@ -1,10 +1,12 @@
 ---
-import { alertSender } from '../lib/booking-alert-email';
+import { alertSender } from '../lib/alert-email';
+interface Props { section: 'avisos-agenda' | 'avisos-opiniones' }
+const {section}=Astro.props;
 const sender=alertSender();
 ---
-<section class="booking-email-test" data-booking-email-test aria-labelledby="booking-email-test-title" hidden>
+<section class="booking-email-test" data-alert-email-section={section} aria-labelledby={'test-'+section} hidden>
   <div>
-    <h2 id="booking-email-test-title">Probar el correo de avisos</h2>
+    <h2 id={'test-'+section}>Probar el correo de avisos</h2>
     <p>Guarda los cambios antes de enviar una prueba. Cuando tengas tu correo corporativo, cambia «Correo que recibe los avisos» en esta sección.</p>
     {sender ? <p>Dirección de envío <strong>{sender}</strong></p> : <p>El servicio de envío está pendiente de conexión.</p>}
   </div>
@@ -24,15 +26,16 @@ const sender=alertSender();
 </style>
 
 <script>
-  const button=document.querySelector<HTMLButtonElement>('[data-send-booking-email]');
-  const status=document.querySelector<HTMLElement>('[data-booking-email-status]');
-  if (button && status) {
+  for (const panel of document.querySelectorAll<HTMLElement>('[data-alert-email-section]')) {
+    const button=panel.querySelector<HTMLButtonElement>('[data-send-booking-email]')!;
+    const status=panel.querySelector<HTMLElement>('[data-booking-email-status]')!;
     button.addEventListener('click',async()=>{
       button.disabled=true;
       status.dataset.error='false';
       status.textContent='Enviando correo de prueba…';
       try {
-        const response=await fetch('/api/admin/booking-email-test/',{method:'POST'});
+        const category=panel.dataset.alertEmailSection==='avisos-opiniones' ? '?tipo=opiniones' : '';
+        const response=await fetch('/api/admin/booking-email-test/'+category,{method:'POST'});
         const result=await response.json();
         if (!response.ok) throw new Error(result.error);
         status.textContent='Correo de prueba enviado a '+result.recipient+'.';

@@ -23,3 +23,5 @@
 .admin-push-status[data-error=true] { color:#8b263c; }
 .app-install-page { width:min(100% - 2rem,56rem); margin:2rem auto 4rem; display:grid; gap:1rem; }
 .access-install { display:inline-block; min-height:44px; padding:.5rem .1rem; }
+.admin-push-preferences { display:grid; gap:.4rem; margin:.9rem 0 0; padding:.55rem .8rem; border-color:#dbcbb6; border-radius:8px; }
+.admin-push-preferences label { display:flex; align-items:center; gap:.6rem; min-height:44px; margin:0; }

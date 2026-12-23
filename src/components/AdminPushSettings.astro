@@ -4,19 +4,24 @@ import '../styles/admin-app.css';
 <section class="admin-push" data-admin-push aria-labelledby="workspace-title" hidden>
   <div class="app-install-card">
     <h2>Avisos en este teléfono</h2>
-    <p>Recibe avisos al entrar una reserva, al registrar una transferencia y al confirmarse el pago.</p>
+    <p>Activa las notificaciones y elige qué tipos de aviso quieres recibir en este teléfono.</p>
     <div class="admin-push-actions">
       <button type="button" class="primary" data-push-enable disabled>Activar avisos</button>
       <button type="button" data-push-test disabled>Enviar notificación de prueba</button>
       <button type="button" data-push-disable disabled>Desactivar en este teléfono</button>
     </div>
+    <fieldset class="admin-push-preferences" data-push-preferences disabled>
+      <legend>Tipos de aviso</legend>
+      <label><input type="checkbox" name="booking_enabled" checked /> Reservas, transferencias y pagos</label>
+      <label><input type="checkbox" name="feedback_enabled" checked /> Opiniones y sugerencias</label>
+    </fieldset>
     <p class="admin-push-status" role="status" data-push-status></p>
   </div>
   <div class="app-install-card">
     <div class="admin-push-history-head">
-      <h2>Avisos recientes de agenda</h2><button type="button" data-push-refresh>Actualizar</button>
+      <h2>Avisos recientes</h2><button type="button" data-push-refresh>Actualizar</button>
     </div>
-    <p data-push-empty hidden>Aún no hay avisos de agenda.</p>
+    <p data-push-empty hidden>Aún no hay avisos.</p>
     <ol class="admin-push-history" data-push-history></ol>
   </div>
 </section>

@@ -53,6 +53,7 @@ const labels: Record<string,string> = {
   bookingAlerts: 'Canales de aviso', bookingEmail: 'Correo electrónico', 'bookingEmail.enabled': 'Activar avisos por correo',
   recipient: 'Correo que recibe los avisos', senderName: 'Nombre que aparece como remitente', onBooking: 'Enviar cuando se crea una reserva',
   onTransfer: 'Enviar cuando avisan una transferencia', onPayment: 'Enviar cuando se confirma un pago', mobileEnabled: 'Enviar avisos a la app móvil',
+  feedbackAlerts: 'Canales de aviso', 'feedbackAlerts.enabled': 'Enviar cada nuevo comentario por correo', subjectPrefix: 'Nombre de la marca al inicio del asunto',
   bookingAccess: 'Accesos a la agenda', 'bookingAccess.home': 'Acceso en Inicio', homePosition: 'Ubicación del botón entre los accesos de Inicio',
   'bookingAccess.location': 'Acceso en Ubicación', 'bookingAccess.about': 'Acceso al final de Sobre mí',
   'bookingAccess.services': 'Acceso al final de Servicios', 'bookingAccess.footer': 'Acceso en el pie de página',
@@ -135,7 +136,7 @@ async function init(form: HTMLFormElement) {
   const bookingHelp = document.querySelector<HTMLElement>('[data-booking-help]')!;
   const bookingList = document.querySelector<HTMLElement>('[data-reservation-list]')!;
   const installGuide = document.querySelector<HTMLElement>('[data-admin-install]')!;
-  const bookingEmailTest = document.querySelector<HTMLElement>('[data-booking-email-test]')!;
+  const emailTests = document.querySelectorAll<HTMLElement>('[data-alert-email-section]');
   const pushSettings = document.querySelector<HTMLElement>('[data-admin-push]')!;
   const menu = document.querySelector<HTMLButtonElement>('[data-workspace-menu]')!;
   const search = document.querySelector<HTMLInputElement>('#editor-search')!;
@@ -585,7 +586,7 @@ async function init(form: HTMLFormElement) {
     bookingList.hidden = active.id !== 'reservas-pagos';
     installGuide.hidden = active.id !== 'instalar-app';
     pushSettings.hidden = active.id !== 'notificaciones';
-    bookingEmailTest.hidden = active.id !== 'avisos-agenda';
+    for (const test of emailTests) test.hidden=active.id!==test.dataset.alertEmailSection;
     form.hidden = !active.keys.length;
     for (const link of sectionMenu.querySelectorAll<HTMLAnchorElement>('[data-section-link]')) {
       if (link.dataset.sectionLink === active.id) link.setAttribute('aria-current','page');

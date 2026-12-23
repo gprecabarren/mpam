@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { themeIds } from './themes';
 import { bookingDefaults, bookingNav, bookingPath, transferDefaults } from './booking-options';
-import { bookingAlertOptions } from './booking-alert-options';
+import { bookingAlertOptions, feedbackAlertOptions } from './booking-alert-options';
 import { privacyDefaults, privacySeoDefaults } from './privacy';
 import { termsDefaults } from './terms';
 import { aboutLabels, appearanceDefaults, feedbackDefaults, feedbackFormDefaults, feedbackPageDefaults, fontIds, homePortrait, locationLabels, locationMap, nexoProfile, newsCategories, photoColors, seoDefaults } from './site-options';
@@ -66,6 +66,7 @@ export const siteSchema = z.object({
     demo: z.boolean().default(false), mercadoPagoEnabled: z.boolean().default(true), transfer: transfer.default(transferDefaults),
   }).prefault(bookingDefaults),
   bookingAlerts: bookingAlertOptions,
+  feedbackAlerts: feedbackAlertOptions,
   bookingAccess: z.object({
     home:bookingButton('Agendar consulta'), homePosition:z.enum(['first','middle','last']).default('first'),
     location:bookingButton('Agendar consulta'), about:bookingButton('Agendar consulta'), services:bookingButton('Agendar consulta'), footer:bookingButton('Agendar'),

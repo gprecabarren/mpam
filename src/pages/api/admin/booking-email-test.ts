@@ -1,6 +1,8 @@
 import type { APIRoute } from 'astro';
 import { editor, json, sameOrigin } from '../../../lib/auth';
-import { alertSender, sendBookingAlertTest } from '../../../lib/booking-alert-email';
+import { alertSender } from '../../../lib/alert-email';
+import { sendBookingAlertTest } from '../../../lib/booking-alert-email';
+import { sendFeedbackAlertTest } from '../../../lib/feedback-alerts';
 import { loadContent } from '../../../lib/content';
 
 export const POST:APIRoute=async ctx=>{
@@ -9,6 +11,10 @@ export const POST:APIRoute=async ctx=>{
   if (!alertSender()) return json({error:'El servicio de envío todavía no está conectado.'},503);
   try {
     const {site}=await loadContent(ctx.url,true);
+    if (ctx.url.searchParams.get('tipo')==='opiniones') {
+      await sendFeedbackAlertTest(site.feedbackAlerts);
+      return json({recipient:site.feedbackAlerts.recipient});
+    }
     const options=site.bookingAlerts.bookingEmail;
     await sendBookingAlertTest(options);
     return json({recipient:options.recipient});

@@ -8,7 +8,7 @@ export const feedbackInput = z.object({
   category: z.enum(['opinion', 'suggestion']),
   message: z.string().trim().min(10).max(1200),
 });
-type FeedbackInput = z.infer<typeof feedbackInput>;
+export type FeedbackInput = z.infer<typeof feedbackInput>;
 export const feedbackStatuses = z.enum(['pending', 'approved', 'rejected']);
 type Status = z.infer<typeof feedbackStatuses>;
 type FeedbackEntry = Omit<FeedbackInput,'author_name'> & { author_name: string | null; id: string; created_at: string; status: Status };
@@ -18,22 +18,23 @@ const pageSize = 20;
 export async function addFeedback(url: URL, input: FeedbackInput, address: string) {
   if (localEditor(url)) {
     const hourAgo = Date.now() - 3600_000;
-    if (localEntries.filter((entry) => entry.sender === address && Date.parse(entry.created_at) >= hourAgo).length >= 4) return false;
-    localEntries.unshift({ ...input, sender: address, id: randomUUID(), created_at: new Date().toISOString(), status: 'pending' });
-    return true;
+    if (localEntries.filter((entry) => entry.sender === address && Date.parse(entry.created_at) >= hourAgo).length >= 4) return null;
+    const id=randomUUID();
+    localEntries.unshift({ ...input, sender: address, id, created_at: new Date().toISOString(), status: 'pending' });
+    return id;
   }
   const secret = setting('ADMIN_SESSION_SECRET');
   if (!secret) throw new Error('Missing feedback configuration');
   const interval = Math.floor(Date.now() / 3600_000);
   const bucket = createHmac('sha256', secret).update(`feedback:${interval}:${address}`).digest('hex');
-  const { data, error } = await siteDatabase().rpc('submit_mpam_feedback', {
+  const { data, error } = await siteDatabase().rpc('submit_mpam_feedback_with_id', {
     feedback_category: input.category,
     feedback_message: input.message,
     feedback_sender_bucket: bucket,
     feedback_author_name: input.author_name,
   });
   if (error) throw error;
-  return data === true;
+  return typeof data==='string' ? data : null;
 }
 
 export async function listFeedback(url: URL, page: number, status?: Status) {

@@ -4,6 +4,8 @@ import { loadContent } from '../../lib/content';
 import { addFeedback, feedbackInput } from '../../lib/feedback';
 import { verifyCaptcha } from '../../lib/captcha';
 import { feedbackPath } from '../../lib/model';
+import { officialOrigin } from '../../lib/config';
+import { notifyFeedback } from '../../lib/feedback-alerts';
 
 function reply(ctx: Parameters<APIRoute>[0], state: string, message: string, status: number) {
   if (ctx.request.headers.get('accept')?.includes('application/json')) return json({ state, message }, status);
@@ -25,15 +27,17 @@ export const POST: APIRoute = async (ctx) => {
     if (fields.get('website')) return reply(ctx, 'enviada', 'Gracias por enviar tu comentario.', 201);
     const result = feedbackInput.safeParse({ author_name: fields.get('author_name'), category: fields.get('category'), message: fields.get('message') });
     if (!result.success) return invalid();
-    const { site } = await loadContent(ctx.url);
+    const { site } = await loadContent(ctx.url,true);
     if (!site.feedback.enabled) return reply(ctx, 'error', 'Los comentarios están cerrados en este momento.', 404);
     if (!await verifyCaptcha(ctx.url, fields.get('g-recaptcha-response') || '')) {
       return reply(ctx, 'captcha', 'Completa la verificación de seguridad y vuelve a enviar el comentario.', 422);
     }
     const address = ctx.request.headers.get('x-vercel-forwarded-for')?.split(',')[0].trim() || ctx.clientAddress;
-    if (!await addFeedback(ctx.url, result.data, address)) {
+    const id=await addFeedback(ctx.url,result.data,address);
+    if (!id) {
       return reply(ctx, 'limite', 'Alcanzaste el límite de envíos. Vuelve a intentarlo más tarde.', 429);
     }
+    if (ctx.url.origin===officialOrigin()) notifyFeedback(site.feedbackAlerts,result.data,id);
     return reply(ctx, 'enviada', 'Gracias. Tu comentario quedó pendiente de revisión.', 201);
   } catch {
     return reply(ctx, 'error', 'El comentario no se pudo guardar. Inténtalo nuevamente.', 503);

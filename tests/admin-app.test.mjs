@@ -72,6 +72,18 @@ test('irrelevant notification destinations are ignored', async () => {
   assert.deepEqual(opened, []);
 });
 
+test('a comment notification opens moderation when the app is closed', async () => {
+  const { dispatch, notifications, opened }=installWorker();
+  await dispatch('push',{data:{json:()=>({
+    title:'Nueva sugerencia', body:'Hay un comentario pendiente de revisión en MPAM.', destination:'/admin/#moderacion',
+  })}});
+  assert.equal(notifications.length,1);
+  const {options}=notifications[0];
+  assert.equal(options.navigate,origin+'/admin/#moderacion');
+  await dispatch('notificationclick',{notification:{close(){},data:options.data}});
+  assert.deepEqual(opened,[origin+'/admin/#moderacion']);
+});
+
 test('offline admin navigation returns a generic message with no private cache', async () => {
   const { dispatch } = installWorker({ fetch: async () => { throw new Error('Sin conexión'); } });
   const response = await dispatch('fetch', { request: { url: origin + reservation, mode: 'navigate' } });
