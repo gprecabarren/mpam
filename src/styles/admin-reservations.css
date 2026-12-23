@@ -45,7 +45,7 @@
 .reservation-detail-card h2 { margin:0; font-size:1.2rem; }
 .reservation-detail-card h3 { margin:0; font-size:1rem; }
 .reservation-detail-card img { display:block; width:auto; max-width:100%; max-height:30rem; object-fit:contain; border-radius:6px; border:1px solid #e3d5c2; }
-.reservation-review { display:grid; gap:.8rem; }
+.reservation-review { display:grid; gap:.8rem; scroll-margin-top:1.4rem; }
 .reservation-review label { display:flex; gap:.55rem; align-items:start; font-weight:700; }
 .reservation-management-row { display:flex; justify-content:space-between; align-items:center; gap:.65rem 1rem; flex-wrap:wrap; padding-top:.8rem; border-top:1px solid #e6dbcb; }
 .reservation-management-row p,.reservation-blocks p { color:#655744; font-size:.9rem; margin:.3rem 0 0; }

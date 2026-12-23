@@ -1,7 +1,7 @@
 ---
 import { denyCache, editor } from '../../../lib/auth';
 import { readAdminReservation } from '../../../lib/admin-bookings';
-import { adminDate, adminHour, adminPesos, contactReservation, reservationCode, reservationIdPattern, reservationSection, reservationStatus, type Reservation } from '../../../lib/admin-booking-view';
+import { adminDate, adminHour, adminPesos, canReviewTransfer, contactReservation, reservationCode, reservationIdPattern, reservationLoginQuery, reservationPath, reservationReview, reservationSection, reservationStatus, type Reservation } from '../../../lib/admin-booking-view';
 import { blockContact, displayChileanPhone } from '../../../lib/booking-contact';
 import { siteDatabase } from '../../../lib/content';
 import ReservationContactActions from '../../../components/ReservationContactActions.astro';
@@ -14,7 +14,8 @@ import '../../../styles/site-arrows.css';
 denyCache(Astro);
 const id = Astro.params.id || '';
 const valid = reservationIdPattern.test(id);
-if (!await editor(Astro)) return Astro.redirect('/admin/'+(valid?'?reserva='+id:''),303);
+const requestedReview=reservationReview(Astro.url.searchParams.get('revision'));
+if (!await editor(Astro)) return Astro.redirect('/admin/'+(valid?reservationLoginQuery(id,requestedReview):''),303);
 let row:Reservation|null=null;
 let unavailable=false;
 if (valid) {
@@ -31,8 +32,8 @@ const channels=row ? [
 const values=channels.flatMap(entry=>entry.value ? [entry.value] : []);
 const blocks=values.length ? await siteDatabase().from('mpam_booking_blocks').select('channel,value').in('value',values) : null;
 const receipt='/api/admin/booking-receipt/?id='+id;
-const review=row?.status==='held' && !!row.transfer_notified_at && !row.transfer_reviewed_at;
-const mayConfirm=review && Date.parse(row!.hold_until)>Date.now();
+const review=row && canReviewTransfer(row);
+const mayConfirm=row && review && Date.parse(row.hold_until)>Date.now();
 const result=Astro.url.searchParams.get('resultado');
 ---
 <!doctype html>
@@ -51,7 +52,8 @@ const result=Astro.url.searchParams.get('resultado');
           <p class="reservation-kicker">{row.mpam_slots?.is_demo ? 'Demostración · ' : ''}Reserva {reservationCode(row.id)}</p>
           <h1>{row.client_name}</h1>
           <span class="reservation-state" data-tone={state.tone}>{state.text}</span>
-          {(result==='confirmado' || result==='rechazado') && <p role="status">{result==='confirmado' ? 'Hora confirmada.' : 'Aviso rechazado y horario liberado.'}</p>}
+          {result==='confirmado' && row.status==='paid' && <p role="status">Hora confirmada. El horario permanece ocupado en la agenda pública.</p>}
+          {result==='rechazado' && row.status==='released' && <p role="status">Reserva rechazada. El horario vuelve a estar disponible si sigue habilitado y libre.</p>}
         </header>
         <div class="reservation-detail-grid">
           <section class="reservation-detail-card">
@@ -89,13 +91,17 @@ const result=Astro.url.searchParams.get('resultado');
               <div class="reservation-actions"><a class="reservation-contact" href={receipt+'&descargar=1'}>Descargar comprobante</a></div>
             </> : <p>La persona no adjuntó un comprobante.</p>}
           </div>}
-          {review && <form class="reservation-review" data-review-reservation={row.id}>
-            <h3>Revisar aviso</h3>
-            {mayConfirm ? <label><input type="checkbox" name="verified" /> {row.mpam_slots?.is_demo ? 'Confirmo que este aviso es una simulación.' : 'Verifiqué el abono y el monto en la cuenta bancaria.'}</label>
-              : <p>Expiró el plazo para confirmar esta hora.</p>}
+          {requestedReview && !review && <p id="revision-reserva" role="status">Esta reserva ya no admite revisión manual. Estado actual: {state.text}.</p>}
+          {review && <form id="revision-reserva" class="reservation-review" data-review-reservation={row.id}>
+            <h3>{requestedReview==='aceptar' ? 'Aceptar reserva' : requestedReview==='rechazar' ? 'Rechazar reserva' : 'Revisar reserva por transferencia'}</h3>
+            {requestedReview!=='rechazar' && (mayConfirm
+              ? <label><input type="checkbox" name="verified" /> {row.mpam_slots?.is_demo ? 'Confirmo que este pago es una simulación.' : 'Verifiqué el abono y el monto en la cuenta bancaria.'}</label>
+              : <p>Expiró el plazo para confirmar esta hora.</p>)}
+            {requestedReview==='rechazar' && <p>Al rechazar la reserva, se libera la hora si sigue habilitada y libre.</p>}
             <div class="reservation-actions">
-              {mayConfirm && <button class="primary" type="submit" value="approve" disabled>Confirmar hora</button>}
-              <button type="submit" value="reject">Rechazar aviso y liberar hora</button>
+              {mayConfirm && requestedReview!=='rechazar' && <button class="primary" type="submit" value="approve" disabled>Confirmar hora</button>}
+              {requestedReview!=='aceptar' && <button class="reservation-danger" type="submit" value="reject">Rechazar y liberar hora</button>}
+              {requestedReview && <a class="reservation-contact" href={reservationPath(row.id)+'#revision-reserva'}>Ver todas las opciones</a>}
             </div>
             <p class="reservation-list-status" role="status" data-review-status></p>
           </form>}

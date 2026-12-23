@@ -3,11 +3,11 @@ if (review) {
   const status=review.querySelector<HTMLElement>('[data-review-status]')!;
   const confirmation=review.elements.namedItem('verified') as HTMLInputElement|null;
   const approval=review.querySelector<HTMLButtonElement>('[value="approve"]');
-  const rejection=review.querySelector<HTMLButtonElement>('[value="reject"]')!;
+  const rejection=review.querySelector<HTMLButtonElement>('[value="reject"]');
   let busy=false;
   const enable=()=>{
     if (approval) approval.disabled=busy || !confirmation?.checked;
-    rejection.disabled=busy;
+    if (rejection) rejection.disabled=busy;
   };
   confirmation?.addEventListener('change',enable);
   review.addEventListener('submit',async event=>{
@@ -26,7 +26,9 @@ if (review) {
       const result=await response.json();
       if (!response.ok) throw new Error(result.error);
       const next=new URL(location.href);
+      next.searchParams.delete('revision');
       next.searchParams.set('resultado',action==='approve'?'confirmado':'rechazado');
+      next.hash='';
       location.replace(next);
     } catch(error) {
       status.dataset.error='true';

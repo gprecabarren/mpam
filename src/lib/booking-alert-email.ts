@@ -1,5 +1,5 @@
 import { bookingAlertCopy, type BookingAlertKind, type BookingAlertOptions } from './booking-alert-options';
-import { adminDate, adminHour, adminPesos, contactReservation, reservationCode, reservationPath, reservationSection, reservationStatus, type Reservation } from './admin-booking-view';
+import { adminDate, adminHour, adminPesos, canReviewTransfer, contactReservation, reservationCode, reservationPath, reservationSection, reservationStatus, type Reservation } from './admin-booking-view';
 import { readAdminReservation } from './admin-bookings';
 import { displayChileanPhone } from './booking-contact';
 import { officialOrigin } from './config';
@@ -9,7 +9,7 @@ import { renderAlertEmail } from './alert-email-template';
 type MailOptions=BookingAlertOptions['bookingEmail'];
 const emailEvents={booking:'onBooking',transfer:'onTransfer',paid:'onPayment'} as const;
 type MailReservation=Pick<Reservation,'id'|'client_name'|'client_email'|'client_phone'|'offer'|'starts_at'|'ends_at'|
-  'created_at'|'status'|'hold_until'|'payment_method'|'amount'|'transfer_notified_at'|'receipt_uploaded_at'>;
+  'created_at'|'status'|'hold_until'|'payment_method'|'amount'|'transfer_notified_at'|'transfer_reviewed_at'|'receipt_uploaded_at'>;
 
 function bookingEmail(row:MailReservation,kind:BookingAlertKind,test=false) {
   const {title,body}=bookingAlertCopy[kind];
@@ -20,6 +20,12 @@ function bookingEmail(row:MailReservation,kind:BookingAlertKind,test=false) {
     {label:'Llamar',href:contact.phone},
     {label:'WhatsApp',href:contact.whatsapp},
   ].filter(action=>action.href);
+  const origin=officialOrigin();
+  const review=canReviewTransfer(row) && Date.parse(row.hold_until)>Date.now() ? {
+    note:'Abre la ficha para revisar y guardar tu decisión. Acepta la reserva después de verificar la transferencia.',
+    approve:{label:'Aceptar reserva',href:origin+(test?reservationSection:reservationPath(row.id,'aceptar'))},
+    reject:{label:'Rechazar reserva',href:origin+(test?reservationSection:reservationPath(row.id,'rechazar'))},
+  } : undefined;
   return renderAlertEmail({
     subject:test ? 'MPAM · Prueba de avisos de agenda' : `MPAM · ${title} · ${code}`,
     category:'Agenda de consultas',title:test ? 'Prueba de aviso de reserva' : title,
@@ -41,8 +47,8 @@ function bookingEmail(row:MailReservation,kind:BookingAlertKind,test=false) {
         ...(row.receipt_uploaded_at ? [{label:'Comprobante',value:'Disponible en la ficha de la reserva'}] : []),
       ]},
     ],
-    primary:{label:test?'Abrir Reservas y pagos':'Ver ficha de la reserva',href:officialOrigin()+(test?reservationSection:reservationPath(row.id))},
-    actions,
+    primary:{label:test?'Abrir Reservas y pagos':'Ver ficha de la reserva',href:origin+(test?reservationSection:reservationPath(row.id))},
+    actions,review,
   });
 }
 
@@ -61,7 +67,7 @@ export function sendBookingAlertTest(options:MailOptions) {
     client_phone:'+56900000000',offer:'Consulta jurídica',starts_at:new Date(now+86_400_000).toISOString(),
     ends_at:new Date(now+89_100_000).toISOString(),created_at:new Date(now).toISOString(),status:'held',
     hold_until:new Date(now+1_800_000).toISOString(),payment_method:'transfer',amount:20000,
-    transfer_notified_at:null,receipt_uploaded_at:null,
+    transfer_notified_at:null,transfer_reviewed_at:null,receipt_uploaded_at:null,
   };
   return sendAlert(options,bookingEmail(example,'booking',true),`mpam-correo-prueba-${minute}`);
 }

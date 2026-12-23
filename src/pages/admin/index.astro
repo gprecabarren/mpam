@@ -1,7 +1,7 @@
 ---
 import { authConfigured, denyCache, editor } from '../../lib/auth';
 import { adminGroups } from '../../lib/admin-sections';
-import { reservationIdPattern } from '../../lib/admin-booking-view';
+import { reservationIdPattern, reservationLoginQuery, reservationPath, reservationReview } from '../../lib/admin-booking-view';
 import BookingAdmin from '../../components/BookingAdmin.astro';
 import BookingReservations from '../../components/BookingReservations.astro';
 import AdminAppHead from '../../components/AdminAppHead.astro';
@@ -17,7 +17,10 @@ Astro.response.headers.set('X-Robots-Tag','noindex, nofollow');
 const email = await editor(Astro);
 const enabled = authConfigured();
 const reference=Astro.url.searchParams.get('reserva') || '';
-const signIn='/api/auth/vercel/login/'+(reservationIdPattern.test(reference)?'?reserva='+reference:'');
+const review=reservationReview(Astro.url.searchParams.get('revision'));
+const validReference=reservationIdPattern.test(reference);
+if (email && validReference) return Astro.redirect(reservationPath(reference,review),303);
+const signIn='/api/auth/vercel/login/'+(validReference?reservationLoginQuery(reference,review):'');
 const code = Astro.url.searchParams.get('error');
 const message = code === 'autorizacion' ? 'La cuenta indicada no tiene acceso a este panel.'
   : code === 'acceso' ? 'No se pudo iniciar sesión. Vuelve a intentarlo.'

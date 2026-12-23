@@ -3,7 +3,16 @@ import { normalizeChileanPhone, validBookingEmail } from './booking-contact';
 
 export const reservationSection = '/admin/#reservas-pagos';
 export const reservationIdPattern = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
-export const reservationPath = (id: string) => '/admin/reservas/' + id + '/';
+export type ReservationReview = 'aceptar' | 'rechazar';
+export const reservationReview = (value: unknown): ReservationReview | undefined =>
+  value === 'aceptar' || value === 'rechazar' ? value : undefined;
+export const reservationPath = (id: string, review?: ReservationReview) =>
+  '/admin/reservas/' + id + '/' + (review ? '?revision=' + review + '#revision-reserva' : '');
+export function reservationLoginQuery(id: string, review?: ReservationReview) {
+  const params = new URLSearchParams({reserva:id});
+  if (review) params.set('revision',review);
+  return '?' + params.toString();
+}
 export const reservationCode = (id: string) => id.slice(0,8).toUpperCase();
 export const adminDate = new Intl.DateTimeFormat('es-CL',{timeZone:bookingZone,dateStyle:'medium',timeStyle:'short'});
 export const adminHour = new Intl.DateTimeFormat('es-CL',{timeZone:bookingZone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
@@ -17,11 +26,15 @@ export type Reservation = {
   mpam_booking_payments:{payment_id:string;status:string;issue:string|null}[];
 };
 
-export function reservationStatus(row: Pick<Reservation,'status'|'payment_method'|'hold_until'|'transfer_notified_at'>) {
+export function canReviewTransfer(row: Pick<Reservation,'status'|'payment_method'|'transfer_reviewed_at'>) {
+  return row.status === 'held' && row.payment_method === 'transfer' && !row.transfer_reviewed_at;
+}
+
+export function reservationStatus(row: Pick<Reservation,'status'|'payment_method'|'hold_until'|'transfer_notified_at'|'transfer_reviewed_at'>) {
   if (row.status === 'paid') return { text:'Confirmada', tone:'confirmed' };
   if (row.status === 'cancelled') return { text:'Pago revertido', tone:'closed' };
   if (row.status === 'review') return { text:'Requiere revisión', tone:'review' };
-  if (row.status === 'released') return { text:row.transfer_notified_at ? 'Aviso rechazado' : 'Horario liberado', tone:'closed' };
+  if (row.status === 'released') return { text:row.transfer_reviewed_at ? 'Reserva rechazada' : 'Horario liberado', tone:'closed' };
   if (Date.parse(row.hold_until) <= Date.now()) return { text:'Plazo vencido', tone:'closed' };
   if (row.transfer_notified_at) return { text:'Transferencia por verificar', tone:'review' };
   return { text:'Pendiente de pago', tone:'waiting' };
