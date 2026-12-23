@@ -2,8 +2,9 @@
 import { denyCache, editor } from '../../../lib/auth';
 import { readAdminReservation } from '../../../lib/admin-bookings';
 import { adminDate, adminHour, adminPesos, contactReservation, reservationCode, reservationIdPattern, reservationSection, reservationStatus, type Reservation } from '../../../lib/admin-booking-view';
-import { displayChileanPhone } from '../../../lib/booking-contact';
-import SocialIcon from '../../../components/SocialIcon.astro';
+import { blockContact, displayChileanPhone } from '../../../lib/booking-contact';
+import { siteDatabase } from '../../../lib/content';
+import ReservationContactActions from '../../../components/ReservationContactActions.astro';
 import AdminAppHead from '../../../components/AdminAppHead.astro';
 import '../../../styles/admin.css';
 import '../../../styles/admin-workspace.css';
@@ -22,7 +23,13 @@ if (valid) {
 }
 if (!row && !unavailable) Astro.response.status=404;
 const state=row && reservationStatus(row);
-const whatsapp=row && contactReservation(row);
+const contact=row && contactReservation(row);
+const channels=row ? [
+  {channel:'email',label:'correo',value:blockContact('email',row.client_email)},
+  {channel:'phone',label:'teléfono',value:blockContact('phone',row.client_phone || '')},
+] as const : [];
+const values=channels.flatMap(entry=>entry.value ? [entry.value] : []);
+const blocks=values.length ? await siteDatabase().from('mpam_booking_blocks').select('channel,value').in('value',values) : null;
 const receipt='/api/admin/booking-receipt/?id='+id;
 const review=row?.status==='held' && !!row.transfer_notified_at && !row.transfer_reviewed_at;
 const mayConfirm=review && Date.parse(row!.hold_until)>Date.now();
@@ -59,10 +66,10 @@ const result=Astro.url.searchParams.get('resultado');
           <section class="reservation-detail-card">
             <h2>Contacto</h2>
             <dl class="reservation-detail-facts">
-              <div><dt>Correo</dt><dd><a href={'mailto:'+row.client_email}>{row.client_email}</a></dd></div>
-              <div><dt>Teléfono</dt><dd>{row.client_phone ? <a href={'tel:'+row.client_phone}>{displayChileanPhone(row.client_phone)}</a> : 'Sin teléfono registrado'}</dd></div>
+              <div><dt>Correo</dt><dd>{contact?.email ? <a href={contact.email}>{row.client_email}</a> : row.client_email}</dd></div>
+              <div><dt>Teléfono</dt><dd>{contact?.phone ? <a href={contact.phone}>{displayChileanPhone(contact.phone.slice(4))}</a> : 'Sin teléfono registrado'}</dd></div>
             </dl>
-            {whatsapp && <div class="reservation-actions"><a href={whatsapp} target="_blank" rel="noopener noreferrer" class="reservation-contact"><SocialIcon network="whatsapp" /> Escribir por WhatsApp</a></div>}
+            <ReservationContactActions links={contact!} name={row.client_name} />
           </section>
         </div>
         <section class="reservation-detail-card">
@@ -93,11 +100,45 @@ const result=Astro.url.searchParams.get('resultado');
             <p class="reservation-list-status" role="status" data-review-status></p>
           </form>}
         </section>
+        <section class="reservation-detail-card reservation-management" data-booking-management={row.id}>
+          <h2>Gestionar reserva</h2>
+          <div class="reservation-management-row">
+            <div><h3>Bloquear nuevas reservas</h3><p>Bloquea el correo o el teléfono de este contacto para futuros agendamientos.</p></div>
+            {blocks?.error ? <p>Vuelve a cargar la ficha para consultar el estado de los bloqueos.</p> :
+            <div class="reservation-actions">
+              {channels.map(({channel,label,value})=>{
+                if (!value) return null;
+                const blocked=blocks?.data?.some(item=>item.channel===channel && item.value===value) || false;
+                return <button type="button" data-blocked={String(blocked)} data-block-channel={channel} data-block-value={value} data-block-label={label}>
+                  {blocked ? 'Desbloquear ' : 'Bloquear '}{label}
+                </button>;
+              })}
+            </div>}
+          </div>
+          <div class="reservation-management-row">
+            <div><h3>Eliminar reserva</h3><p>Borra el registro y libera el horario si sigue habilitado.</p></div>
+            <button class="reservation-danger" type="button" data-open-delete>Eliminar reserva</button>
+          </div>
+          <p class="reservation-list-status" role="status" data-management-status></p>
+          <dialog class="reservation-delete-dialog" data-delete-dialog aria-labelledby="reservation-delete-title">
+            <form method="dialog">
+              <h2 id="reservation-delete-title">¿Eliminar esta reserva?</h2>
+              <p>Vas a borrar definitivamente la reserva de {row.client_name} y su comprobante, si existe.</p>
+              {['paid','review'].includes(row.status) && <p>Gestiona cualquier devolución por el medio de pago original.</p>}
+              <div class="reservation-actions">
+                <button value="cancel" autofocus>Cancelar</button>
+                <button class="reservation-danger" value="delete">Eliminar definitivamente</button>
+              </div>
+              <p class="reservation-list-status" role="status" data-delete-status></p>
+            </form>
+          </dialog>
+        </section>
       </> : <header>
         <h1>{unavailable?'No se pudo cargar la reserva':'Reserva no disponible'}</h1>
         <a href={reservationSection}>Volver a Reservas y pagos</a>
       </header>}
     </main>
     <script src="../../../scripts/admin-booking-detail.ts"></script>
+    <script src="../../../scripts/admin-booking-management.ts"></script>
   </body>
 </html>

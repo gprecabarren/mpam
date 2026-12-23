@@ -1,0 +1,20 @@
+---
+import SocialIcon from './SocialIcon.astro';
+import type { contactReservation } from '../lib/admin-booking-view';
+interface Props { links?: ReturnType<typeof contactReservation>; name?: string }
+const {links,name}=Astro.props;
+const channels=[
+  {key:'whatsapp',label:'WhatsApp',action:'Escribir por WhatsApp a '},
+  {key:'email',label:'Correo',action:'Enviar correo a '},
+  {key:'phone',label:'Llamar',action:'Llamar a '},
+] as const;
+---
+<div class="reservation-actions reservation-contact-actions">
+  {channels.map(({key,label,action})=>
+    <a class="reservation-contact" data-contact-channel={key} data-contact-action={action}
+       href={links?.[key]} hidden={!links?.[key]} aria-label={name ? action+name : undefined}
+       target={key==='whatsapp' ? '_blank' : undefined} rel={key==='whatsapp' ? 'noopener noreferrer' : undefined}>
+      <SocialIcon network={key} /> {label}
+    </a>
+  )}
+</div>

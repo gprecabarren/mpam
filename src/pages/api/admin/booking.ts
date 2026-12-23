@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { waitUntil } from '@vercel/functions';
 import { z } from 'zod';
 import { editor,json,sameOrigin } from '../../../lib/auth';
 import { checkoutConfigured, transferConfigured } from '../../../lib/booking';
@@ -6,6 +7,7 @@ import { transferAccessConfigured } from '../../../lib/transfer-access';
 import { loadContent,siteDatabase } from '../../../lib/content';
 import { readAdminReservation, reservationColumns } from '../../../lib/admin-bookings';
 import { notifyReservation } from '../../../lib/admin-push';
+import { removeDeletedReceipts } from '../../../lib/admin-booking-management';
 
 const slotInput=z.object({
   id:z.uuid().nullable(),day:z.iso.date(),time:z.iso.time({precision:-1}),duration:z.number().int().min(10).max(180),enabled:z.boolean(),
@@ -29,6 +31,7 @@ export const GET:APIRoute=async ctx=>{
       if (filter==='paid') query=query.eq('status','paid');
       const bookings=await query.order('created_at',{ascending:false}).order('id',{ascending:false}).range(start,start+25);
       if (bookings.error) throw bookings.error;
+      if (page===1) waitUntil(removeDeletedReceipts(db).catch(()=>console.error('MPAM: quedó un comprobante pendiente de eliminar.')));
       return json({bookings:bookings.data.slice(0,25),hasNext:bookings.data.length>25});
     }
     const [slots,content]=await Promise.all([

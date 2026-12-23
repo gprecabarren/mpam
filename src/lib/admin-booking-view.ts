@@ -1,5 +1,5 @@
 import { bookingZone } from './booking-options';
-import { normalizeChileanPhone } from './booking-contact';
+import { normalizeChileanPhone, validBookingEmail } from './booking-contact';
 
 export const reservationSection = '/admin/#reservas-pagos';
 export const reservationIdPattern = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -27,10 +27,16 @@ export function reservationStatus(row: Pick<Reservation,'status'|'payment_method
   return { text:'Pendiente de pago', tone:'waiting' };
 }
 
-export function contactReservation(row: Pick<Reservation,'id'|'client_phone'|'starts_at'|'offer'>) {
+export function contactReservation(row: Pick<Reservation,'id'|'client_phone'|'client_email'|'starts_at'>) {
   const phone = row.client_phone && normalizeChileanPhone(row.client_phone);
-  if (!phone) return '';
-  const copy = 'Hola, te escribo de MPAM sobre tu reserva ' + reservationCode(row.id) +
+  const email = row.client_email.trim();
+  const code = reservationCode(row.id);
+  const copy = 'Hola, te escribo de MPAM sobre tu reserva ' + code +
     ' para el ' + adminDate.format(new Date(row.starts_at)) + '.';
-  return 'https://wa.me/' + phone.slice(1) + '?text=' + encodeURIComponent(copy);
+  return {
+    whatsapp: phone ? 'https://wa.me/' + phone.slice(1) + '?text=' + encodeURIComponent(copy) : '',
+    email: validBookingEmail(email) ? 'mailto:' + encodeURIComponent(email).replace('%40','@') +
+      '?subject=' + encodeURIComponent('Reserva MPAM '+code) : '',
+    phone: phone ? 'tel:' + phone : '',
+  };
 }

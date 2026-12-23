@@ -31,12 +31,14 @@ if (list) {
     details.href=reservationPath(reservation.id);
     details.setAttribute('aria-label','Ver reserva de '+reservation.client_name);
     card.querySelector<HTMLElement>('[data-row-proof]')!.hidden=!reservation.receipt_uploaded_at;
-    const phone=contactReservation(reservation);
-    const whatsapp=card.querySelector<HTMLAnchorElement>('[data-row-whatsapp]')!;
-    whatsapp.hidden=!phone;
-    if (phone) {
-      whatsapp.href=phone;
-      whatsapp.setAttribute('aria-label','Escribir a '+reservation.client_name+' por WhatsApp');
+    const links=contactReservation(reservation);
+    for (const link of card.querySelectorAll<HTMLAnchorElement>('[data-contact-channel]')) {
+      const href=links[link.dataset.contactChannel as keyof typeof links];
+      link.hidden=!href;
+      if (href) {
+        link.href=href;
+        link.setAttribute('aria-label',link.dataset.contactAction+reservation.client_name);
+      }
     }
     return card;
   }

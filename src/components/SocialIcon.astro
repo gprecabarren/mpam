@@ -1,6 +1,6 @@
 ---
 import type { SocialNetwork } from '../lib/social';
-interface Props { network: SocialNetwork }
+interface Props { network: SocialNetwork | 'email' | 'phone' }
 const {network} = Astro.props;
 ---
 <svg class="social-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
@@ -17,4 +17,8 @@ const {network} = Astro.props;
     <circle cx="12" cy="12" r="8.75" />
     <path d="M10.65 7.15h8.4m.9 2.75h-11a2.75 2.75 0 0 0 0 5.5c.65 0 1.2-.52 1.2-1.16 0-.63-.5-1.15-1.13-1.16m3.88.46v6.89m3.22-6.89v6.17m3.24-6.17v3.06" />
   </g>}
+  {network === 'email' && <g stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" />
+  </g>}
+  {network === 'phone' && <path d="M6 4H4.5A1.5 1.5 0 0 0 3 5.5C3 14 10 21 18.5 21A1.5 1.5 0 0 0 20 19.5V17l-5-2-1.4 2a14 14 0 0 1-6.6-6.6L9 9 7 4H6Z" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" />}
 </svg>

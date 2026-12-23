@@ -1,8 +1,11 @@
 ---
-import SocialIcon from './SocialIcon.astro';
+import ReservationContactActions from './ReservationContactActions.astro';
 import '../styles/admin-reservations.css';
 ---
 <section class="reservation-list" data-reservation-list aria-labelledby="workspace-title" hidden>
+  {Astro.url.searchParams.get('reserva')==='eliminada' && <p class="reservation-result" role="status">
+    Reserva eliminada.{Astro.url.searchParams.has('archivo') && ' El comprobante quedó programado para eliminarse.'}
+  </p>}
   <div class="reservation-tools">
     <label for="reservation-filter">Estado o medio de pago</label>
     <select id="reservation-filter" data-reservation-filter>
@@ -18,6 +21,13 @@ import '../styles/admin-reservations.css';
     <button type="button" data-reservation-prev hidden>Página anterior</button>
     <button type="button" data-reservation-next hidden>Página siguiente</button>
   </div>
+  <details class="reservation-detail-card reservation-blocks" data-booking-blocks>
+    <summary>Contactos bloqueados</summary>
+    <p>Los bloqueos se aplican a las reservas nuevas.</p>
+    <p role="status" data-management-status></p>
+    <ul data-blocked-contacts></ul>
+    <button type="button" data-blocks-next hidden>Ver más contactos</button>
+  </details>
   <template data-reservation-template>
     <li class="reservation-card">
       <header>
@@ -31,12 +41,13 @@ import '../styles/admin-reservations.css';
         <div><dt>Medio de pago</dt><dd data-row-method></dd></div>
       </dl>
       <p class="reservation-card-proof" data-row-proof hidden>Comprobante adjunto</p>
-      <div class="reservation-actions">
+      <div class="reservation-actions reservation-card-actions">
         <a class="primary" data-row-link>Ver reserva <span class="site-arrow" aria-hidden="true"></span></a>
-        <a class="reservation-contact" data-row-whatsapp target="_blank" rel="noopener noreferrer" hidden><SocialIcon network="whatsapp" /> WhatsApp</a>
+        <ReservationContactActions />
       </div>
     </li>
   </template>
 </section>
 
 <script src="../scripts/admin-booking-list.ts"></script>
+<script src="../scripts/admin-booking-management.ts"></script>

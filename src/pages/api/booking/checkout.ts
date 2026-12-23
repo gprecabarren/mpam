@@ -6,16 +6,18 @@ import { loadContent } from '../../../lib/content';
 import { json, sameOrigin } from '../../../lib/auth';
 import { grantTransferAccess } from '../../../lib/transfer-access';
 import { notifyReservation } from '../../../lib/admin-push';
+import { blockedBookingCode } from '../../../lib/booking-contact';
 
 export const POST: APIRoute = async (ctx) => {
   if (!sameOrigin(ctx)) return json({message:'Origen no permitido.'},403);
   const reject = (code:string, day='') => ctx.redirect(bookingPath+'?error='+code+(day ? '&dia='+day : '')+'#calendario-agenda',303);
+  let day='';
   try {
     if (!ctx.request.headers.get('content-type')?.startsWith('application/x-www-form-urlencoded')) return reject('datos');
     const raw = await ctx.request.text();
     if (raw.length > 10000) return reject('datos');
     const body = new URLSearchParams(raw);
-    const day = /^\d{4}-\d{2}-\d{2}$/.test(body.get('day') || '') ? body.get('day')! : '';
+    day = /^\d{4}-\d{2}-\d{2}$/.test(body.get('day') || '') ? body.get('day')! : '';
     const input = bookingInput.safeParse(Object.fromEntries(body));
     if (!input.success) {
       const field=input.error.issues[0]?.path[0];
@@ -36,7 +38,8 @@ export const POST: APIRoute = async (ctx) => {
     }
     const url = await createCheckout(input.data,site.booking);
     return url ? ctx.redirect(url,303) : reject('horario',day);
-  } catch {
+  } catch (error) {
+    if ((error as {code?:string}|null)?.code===blockedBookingCode) return reject('contacto',day);
     return reject('pago');
   }
 };
